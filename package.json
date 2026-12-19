@@ -1,0 +1,21 @@
+{
+  "name": "markdown-explorer",
+  "version": "1.0.0",
+  "description": "Browser markdown explorer/editor: file tree left, toolbar editor middle, live preview right",
+  "bin": {
+    "markdown-explorer": "bin/markdown-explorer.js"
+  },
+  "files": [
+    "bin",
+    "public"
+  ],
+  "scripts": {
+    "start": "node bin/markdown-explorer.js",
+    "dev": "nodemon bin/markdown-explorer.js",
+    "test": "node --test test/*.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

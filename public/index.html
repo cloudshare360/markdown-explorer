@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown Explorer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.1/github-markdown.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { font: 13px "Segoe UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1a1a1a; display: flex; flex-direction: column; overflow: hidden; background: #f0f0f0; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 12px; background: #fff; border-bottom: 1px solid #d4d4d4; flex: 0 0 auto; }
+  header .title { font-weight: 600; font-size: 13px; white-space: nowrap; }
+  header .crumb-wrap { flex: 1 1 240px; min-width: 240px; position: relative; overflow: visible; }
+  .crumb-nav { font-family: Consolas, ui-monospace, Menlo, monospace; font-size: 12px; color: #555; white-space: nowrap; overflow: visible; }
+  #path-input { flex: 1 1 auto; width: 420px; min-width: 280px; padding: 3px 8px; border: 1px solid #adadad; border-radius: 3px; background: #fff; font: 12px/1.4 Consolas, ui-monospace, Menlo, monospace; box-sizing: border-box; resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-all; }
+  .crumb-seg { cursor: pointer; padding: 1px 5px; border-radius: 3px; display: inline-block; }
+  .crumb-seg:hover { background: #e5f3ff; }
+  .crumb-seg.active { font-weight: 600; color: #0078d7; background: #cce4f7; }
+  .crumb-arrow { color: #999; margin: 0 1px; }
+  header .status { font-size: 12px; color: #666; white-space: nowrap; }
+  header button { border: 1px solid #adadad; background: linear-gradient(180deg, #ffffff, #f0f0f0); padding: 4px 14px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+  header button:hover { background: linear-gradient(180deg, #e5f1fb, #cce4f7); border-color: #0078d7; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #tree { flex: 0 0 auto; width: 280px; min-width: 120px; background: #fff; overflow: auto; padding: 6px 4px; user-select: none; }
+  #tree .root-label { font-weight: 600; padding: 4px 6px; display: flex; align-items: center; gap: 5px; border-bottom: 1px solid #e8e8e8; margin-bottom: 4px; padding-bottom: 6px; }
+  #tree details { margin: 0; }
+  #tree .indent { margin-left: 18px; border-left: 2px solid #c4c4c4; padding-left: 12px; }
+  #tree summary { cursor: pointer; padding: 3px 6px; border-radius: 2px; list-style: none; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; }
+  #tree summary::-webkit-details-marker { display: none; }
+  #tree summary:hover { background: #e5f3ff; border: 1px dotted #7da2ce; }
+  #tree summary .icon { width: 18px; text-align: center; flex: 0 0 auto; }
+  .file { padding: 3px 6px; cursor: pointer; display: flex; align-items: center; gap: 5px; border-radius: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; }
+  .file:hover { background: #e5f3ff; border: 1px dotted #7da2ce; }
+  .file.active { background: #cce4f7; border: 1px solid #99d8ff; }
+  .file .icon { width: 18px; text-align: center; flex: 0 0 auto; }
+  .file .name { overflow: hidden; text-overflow: ellipsis; }
+  #tree .loading { padding: 2px 6px; color: #888; font-size: 12px; font-style: italic; }
+  #mid { flex: 1 1 0; display: flex; flex-direction: column; min-width: 120px; background: #fff; }
+  #toolbar { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 8px; background: #f0f0f0; border-bottom: 1px solid #d4d4d4; align-items: center; }
+  #toolbar .sep { width: 1px; align-self: stretch; background: #d4d4d4; margin: 2px 3px; }
+  #toolbar button { min-width: 28px; height: 26px; padding: 0 7px; border: 1px solid #adadad; background: #fff; border-radius: 3px; cursor: pointer; font-size: 12px; line-height: 1; color: #1a1a1a; display: inline-flex; align-items: center; justify-content: center; }
+  #toolbar button:hover { background: #e5f1fb; border-color: #0078d7; }
+  #editor { flex: 1; border: 0; outline: 0; resize: none; padding: 14px; font: 13px/1.6 Consolas, ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow: auto; tab-size: 2; background: #fff; color: #1a1a1a; }
+  #right { flex: 1 1 0; min-width: 120px; overflow: auto; background: #fff; }
+  .splitter { flex: 0 0 6px; cursor: col-resize; background: #e8e8e8; border-left: 1px solid #d4d4d4; border-right: 1px solid #d4d4d4; box-sizing: border-box; touch-action: none; }
+  .splitter:hover, .splitter.dragging { background: #0078d7; }
+  #preview { max-width: 900px; margin: 0 auto; padding: 24px; }
+  #preview pre code { font-size: 12px; }
+  .image-preview { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">&#128221; Markdown Explorer</span>
+  <button class="crumb-btn-up" id="btn-up" title="Go up one level">&#8592;</button>
+  <textarea id="path-input" rows="1" spellcheck="false" placeholder="Paste path (e.g. README.md or sub/folder)&hellip;" title="Navigate to a path"></textarea>
+  <button id="path-go" title="Go">Go</button>
+  <div id="crumb-nav"></div>
+  <span class="status" id="status"></span>
+  <button id="save" title="Save (Ctrl/Cmd+S)">&#128190; Save</button>
+</header>
+<main>
+  <nav id="tree"></nav>
+  <div class="splitter" id="split-left" title="Drag to resize (double-click to reset)"></div>
+  <section id="mid">
+    <div id="toolbar">
+      <button data-cmd="undo" title="Undo last toolbar action">&#8617;&#xFE0E;</button>
+      <span class="sep"></span>
+      <button data-cmd="bold" title="Bold"><b>B</b></button>
+      <button data-cmd="italic" title="Italic"><i>I</i></button>
+      <button data-cmd="strike" title="Strikethrough"><s>S</s></button>
+      <button data-cmd="code" title="Inline code"></button>
+      <span class="sep"></span>
+      <button data-cmd="h1" title="Heading 1">H1</button>
+      <button data-cmd="h2" title="Heading 2">H2</button>
+      <button data-cmd="h3" title="Heading 3">H3</button>
+      <span class="sep"></span>
+      <button data-cmd="ul" title="Bullet list">&bull; List</button>
+      <button data-cmd="ol" title="Numbered list">1. List</button>
+      <button data-cmd="quote" title="Blockquote">&#10077;</button>
+      <span class="sep"></span>
+      <button data-cmd="codeblock" title="Code block">Code block</button>
+      <button data-cmd="link" title="Link">&#128279;</button>
+      <button data-cmd="image" title="Image">&#128444;&#xFE0F;</button>
+      <button data-cmd="table" title="Table">Table</button>
+      <button data-cmd="hr" title="Horizontal rule">&boxh;&boxh;&boxh;</button>
+    </div>
+    <textarea id="editor" spellcheck="false" placeholder="Select a file from the left pane&hellip;"></textarea>
+  </section>
+  <div class="splitter" id="split-right" title="Drag to resize (double-click to reset)"></div>
+  <section id="right">
+    <article id="preview" class="markdown-body"></article>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@diagrammingblocks/drawio-viewer@1.0.0"></script>
+<script>
+'use strict';
+var editor = document.getElementById('editor');
+var preview = document.getElementById('preview');
+var tree = document.getElementById('tree');
+var statusEl = document.getElementById('status');
+var btnUp = document.getElementById('btn-up');
+var pathInput = document.getElementById('path-input');
+var saveBtn = document.getElementById('save');
+var crumbNav = document.getElementById('crumb-nav');
+var rightPane = document.getElementById('right');
+var current = null;
+var dirty = false;
+var chunkedFile = null;
+var binaryFile = null;
+var CHUNK_SIZE = 65536;
+var renderTimer = null;
+var loadedDirs = {};
+var curPath = '';
+var rootPath = '';
+var treeBase = '';
+
+var EXT_ICON = { md: '\uD83D\uDCDD', markdown: '\uD83D\uDCDD', tf: '\u2699\uFE0F', json: '\uD83D\uDD22', yml: '\uD83D\uDD22', yaml: '\uD83D\uDD22', sh: '\uD83D\uDC0D', py: '\uD83D\uDC0D', html: '\uD83D\uDC0C', css: '\uD83D\uDCAB', js: '\uD83D\uDC00' };
+var EXT_LANG = { tf: 'hcl', hcl: 'hcl', json: 'json', yml: 'yaml', yaml: 'yaml', sh: 'bash', js: 'javascript', py: 'python', html: 'xml', xml: 'xml', css: 'css' };
+var FOLDER_CLOSED = '\uD83D\uDCC1';
+var FOLDER_OPEN = '\uD83D\uDCC2';
+var FILE_ICON = '\uD83D\uDCC4';
+var BINARY_EXT = { pdf: 1, doc: 1, docx: 1, xlsx: 1, pptx: 1, xls: 1, ppt: 1, zip: 1, tar: 1, gz: 1, tgz: 1, bz2: 1, xz: 1, '7z': 1, rar: 1, jar: 1, war: 1, dmg: 1, iso: 1, exe: 1, dll: 1, so: 1, dylib: 1, bin: 1, o: 1, a: 1, class: 1, png: 1, jpg: 1, jpeg: 1, gif: 1, svg: 1, bmp: 1, webp: 1, ico: 1, tif: 1, tiff: 1, psd: 1, mp3: 1, mp4: 1, mov: 1, avi: 1, wav: 1, ttf: 1, otf: 1, woff: 1, woff2: 1, eot: 1, sqlite: 1, pkg: 1, img: 1, msi: 1, deb: 1, rpm: 1, apk: 1, vmdk: 1, vdi: 1, ova: 1, qcow2: 1, wasm: 1, pyc: 1, epub: 1, mobi: 1, txt: null };
+
+function setStatus(t) { statusEl.textContent = t; }
+
+function extOf(name) {
+  var m = /\.([a-z0-9]+)$/i.exec(name || '');
+  return m ? m[1].toLowerCase() : '';
+}
+
+function isMarkdown(p) { return /\.(md|markdown|mdown)$/i.test(p || ''); }
+
+function isImage(p) { return /\.(png|jpe?g|gif|svg|bmp|webp|ico|avif)$/i.test(p || ''); }
+
+function escapeHtml(s) {
+  return s.replace(/[&<>]/g, function (c) {
+    if (c === '&') return '&amp;';
+    if (c === '<') return '&lt;';
+    return '&gt;';
+  });
+}
+
+function el(tag, attrs, text) {
+  var n = document.createElement(tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function fetchTree(path) {
+  var url = '/api/tree' + (path ? '?path=' + encodeURIComponent(path) : '');
+  return fetch(url).then(function (r) { return r.json(); });
+}
+
+function displayPath(rel) {
+  var base = (rootPath || '').replace(/\/+$/, '');
+  return rel ? base + '/' + rel : (base || '/');
+}
+
+function normalizeRel(p) {
+  var parts = (p || '').split('/');
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (!parts[i] || parts[i] === '.') continue;
+    if (parts[i] === '..') { if (out.length) out.pop(); continue; }
+    out.push(parts[i]);
+  }
+  return out.join('/');
+}
+
+function loadState() {
+  return fetch('/api/state').then(function (r) { return r.json(); }).catch(function () {
+    return { file: null, expanded: [] };
+  });
+}
+
+function resizePathInput() {
+  var len = (pathInput.value || '').length;
+  pathInput.style.width = Math.max(36, Math.min(len + 10, 200)) + 'ch';
+  pathInput.style.height = 'auto';
+  if (pathInput.scrollHeight) pathInput.style.height = pathInput.scrollHeight + 'px';
+}
+
+function setPathInputValue(val) {
+  pathInput.value = val;
+  pathInput.title = val;
+  resizePathInput();
+}
+
+function setCurrentDir(path) {
+  curPath = normalizeRel(path || '');
+  renderCrumb(curPath);
+  var disp = displayPath(curPath);
+  if (pathInput.value !== disp) setPathInputValue(disp);
+}
+
+function renderCrumb(p) {
+  crumbNav.innerHTML = '';
+  var rootSeg = el('span', { 'class': 'crumb-seg', title: rootPath || '/' }, 'Root');
+  rootSeg.onclick = function () { openDir(''); };
+  crumbNav.appendChild(rootSeg);
+  if (!p || p === '/') return;
+  var parts = p.split('/');
+  var acc = '';
+  for (var i = 0; i < parts.length; i++) {
+    if (!parts[i]) continue;
+    acc = acc ? acc + '/' + parts[i] : parts[i];
+    var arrow = el('span', { 'class': 'crumb-arrow' }, '/');
+    crumbNav.appendChild(arrow);
+    var last = (i === parts.length - 1);
+    var seg = el('span', { 'class': last ? 'crumb-seg active' : 'crumb-seg', title: acc }, parts[i]);
+    seg.onclick = (function (p2) { return function () { openDir(p2); }; })(acc);
+    crumbNav.appendChild(seg);
+  }
+}
+
+function snippetFor(cmd, sel) {
+  switch (cmd) {
+    case 'bold': return '**' + sel + '**';
+    case 'italic': return '*' + sel + '*';
+    case 'strike': return '~~' + sel + '~~';
+    case 'code': return '`' + sel + '`';
+    case 'h1': return '# ' + sel;
+    case 'h2': return '## ' + sel;
+    case 'h3': return '### ' + sel;
+    case 'ul': return '- ' + sel;
+    case 'ol': return '1. ' + sel;
+    case 'quote': return '> ' + sel;
+    case 'codeblock': return '```\n' + sel + '\n```';
+    case 'link': return '[' + sel + '](url)';
+    case 'image': return '![' + sel + '](url)';
+    case 'table': return '| col1 | col2 |\n| --- | --- |\n| ' + sel + ' |';
+    case 'hr': return '---';
+    case 'undo': return sel;
+    default: return sel;
+  }
+}
+
+function insertMarkdownAtCursor(cmd) {
+  if (!current || isImage(current) || chunkedFile || binaryFile) return;
+  var selStart = editor.selectionStart;
+  var selEnd = editor.selectionEnd;
+  var selected = editor.value.substring(selStart, selEnd);
+  var snippet = snippetFor(cmd, selected);
+  editor.value = editor.value.substring(0, selStart) + snippet + editor.value.substring(selEnd);
+  var pos = selStart + snippet.length;
+  editor.selectionStart = pos;
+  editor.selectionEnd = pos;
+  editor.focus();
+  dirty = true;
+  setStatus('Editing (unsaved)');
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 150);
+}
+
+function buildTreeRoot(basePath, children) {
+  treeBase = basePath;
+  loadedDirs = {};
+  tree.innerHTML = '';
+  var rootLabel = el('div', { 'class': 'root-label' });
+  rootLabel.appendChild(el('span', {}, FOLDER_OPEN));
+  rootLabel.appendChild(el('span', {}, displayPath(basePath)));
+  tree.appendChild(rootLabel);
+  renderDirNodes(tree, children);
+}
+
+function openDir(path) {
+  path = normalizeRel(path || '');
+  setCurrentDir(path);
+  if (path === '') {
+    fetchTree('').then(function (data) {
+      if (data && data.children) buildTreeRoot('', data.children || []);
+    }).catch(function () {});
+    return;
+  }
+  var found = false;
+  var detailsEls = tree.querySelectorAll('details');
+  for (var i = 0; i < detailsEls.length; i++) {
+    var d = detailsEls[i];
+    var s = d.querySelector('summary');
+    if (s && s.title === path) {
+      found = true;
+      var iconEl = s.querySelector('.icon');
+      var indentEl = d.querySelector('.indent');
+      if (!d.hasAttribute('open')) {
+        d.setAttribute('open', '');
+        expandDir(path, d, iconEl, indentEl);
+      } else if (!loadedDirs[path]) {
+        expandDir(path, d, iconEl, indentEl);
+      }
+      s.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'start' });
+      break;
+    }
+  }
+  if (!found) {
+    fetchTree(path).then(function (data) {
+      if (data && data.children) buildTreeRoot(path, data.children || []);
+      else setStatus('Not a folder: ' + path);
+    }).catch(function () {});
+  }
+}
+
+function expandDir(path, detailsEl, iconEl, indentEl) {
+  if (loadedDirs[path]) return;
+  loadedDirs[path] = true;
+  if (iconEl) iconEl.textContent = FOLDER_OPEN;
+  if (indentEl) indentEl.innerHTML = '';
+  var loading = el('div', { 'class': 'loading' }, 'loading\u2026');
+  indentEl.appendChild(loading);
+  fetchTree(path).then(function (data) {
+    loading.remove();
+    renderDirNodes(indentEl, data.children || []);
+  }).catch(function () {
+    loading.textContent = 'failed to load';
+  });
+}
+
+function renderDirNodes(container, children) {
+  children.forEach(function (node) {
+    if (node.type === 'dir') {
+      var d = el('details');
+      var s = el('summary', { title: node.path });
+      var icon = el('span', { 'class': 'icon' }, FOLDER_CLOSED);
+      var name = el('span', { 'class': 'name', title: displayPath(node.path) }, node.name);
+      s.appendChild(icon);
+      s.appendChild(name);
+      d.appendChild(s);
+      var indent = el('div', { 'class': 'indent' });
+      d.appendChild(indent);
+      d.addEventListener('toggle', function () {
+        if (d.hasAttribute('open')) {
+          icon.textContent = FOLDER_OPEN;
+          if (!loadedDirs[node.path]) expandDir(node.path, d, icon, indent);
+        } else {
+          icon.textContent = FOLDER_CLOSED;
+          loadedDirs[node.path] = false;
+        }
+      });
+      s.addEventListener('click', function () {
+        setCurrentDir(node.path);
+      });
+      container.appendChild(d);
+    } else {
+      var f = el('div', { 'class': 'file', 'data-path': node.path, 'title': displayPath(node.path) });
+      var ficon = el('span', { 'class': 'icon' }, EXT_ICON[extOf(node.name)] || FILE_ICON);
+      var fname = el('span', { 'class': 'name', title: displayPath(node.path) }, node.name);
+      f.appendChild(ficon);
+      f.appendChild(fname);
+      f.addEventListener('click', function () { openFile(node.path); });
+      container.appendChild(f);
+    }
+  });
+}
+
+function initTree() {
+  fetchTree('').then(function (data) {
+    rootPath = data.root || '';
+    buildTreeRoot('', data.children || []);
+    setCurrentDir('');
+    return loadState().then(function (st) {
+      st = st || {};
+      if (st.treeWidth) tree.style.width = Math.max(120, Math.round(st.treeWidth)) + 'px';
+      if (st.rightWidth) setRightPaneWidth(Math.max(120, Math.round(st.rightWidth)));
+      if (st.expanded && st.expanded.length) {
+        for (var i = 0; i < st.expanded.length; i++) {
+          var p = st.expanded[i];
+          var detailsEls = tree.querySelectorAll('details');
+          for (var j = 0; j < detailsEls.length; j++) {
+            var s2 = detailsEls[j].querySelector('summary');
+            if (s2 && s2.title === p) {
+              detailsEls[j].setAttribute('open', '');
+              expandDir(p, detailsEls[j], s2.querySelector('.icon'), detailsEls[j].querySelector('.indent'));
+            }
+          }
+        }
+      }
+      if (st.file) {
+        openFile(st.file);
+      } else {
+        var files = tree.querySelectorAll('.file');
+        var pick = null;
+        for (var fi = 0; fi < files.length; fi++) {
+          var fp = files[fi].getAttribute('data-path');
+          if (isImage(fp) || BINARY_EXT[extOf(fp)]) continue;
+          if (isMarkdown(fp)) { pick = fp; break; }
+          if (!pick) pick = fp;
+        }
+        if (pick) openFile(pick);
+      }
+    });
+  }).catch(function () { setStatus('Failed to load tree'); });
+}
+
+function setRightPaneWidth(w) {
+  if (!rightPane || !rightPane.style) return;
+  rightPane.style.flex = '0 0 auto';
+  rightPane.style.width = w + 'px';
+}
+
+function saveUiState() {
+  var expanded = [];
+  var detailsEls = tree.querySelectorAll('details');
+  for (var i = 0; i < detailsEls.length; i++) {
+    if (detailsEls[i].hasAttribute('open')) expanded.push(detailsEls[i].querySelector('summary').title);
+  }
+  var payload = { file: current, expanded: expanded };
+  if (typeof tree.getBoundingClientRect === 'function') payload.treeWidth = Math.round(tree.getBoundingClientRect().width);
+  if (rightPane && typeof rightPane.getBoundingClientRect === 'function') payload.rightWidth = Math.round(rightPane.getBoundingClientRect().width);
+  fetch('/api/state', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(function () {});
+}
+
+function markActive(path) {
+  var actives = tree.querySelectorAll('.file.active');
+  for (var i = 0; i < actives.length; i++) actives[i].classList.remove('active');
+  var node = tree.querySelector('.file[data-path="' + CSS.escape(path) + '"]');
+  if (node) node.classList.add('active');
+}
+
+function showBinaryMessage(path) {
+  chunkedFile = null;
+  binaryFile = path;
+  current = path;
+  editor.readOnly = true;
+  editor.value = 'Binary file: ' + displayPath(path) + '\n\nThis binary file cannot be displayed as text in the editor.';
+  dirty = false;
+  var slash = path.lastIndexOf('/');
+  setCurrentDir(slash === -1 ? '' : path.slice(0, slash));
+  setPathInputValue(displayPath(path));
+  setStatus('Binary file (not editable)');
+  markActive(path);
+  render();
+  editor.scrollTop = 0;
+  saveUiState();
+}
+
+function openFile(path) {
+  if (isImage(path)) return openImage(path);
+  if (BINARY_EXT[extOf(path)]) {
+    showBinaryMessage(path);
+    return Promise.resolve();
+  }
+  if (dirty && !confirm('Discard unsaved changes?')) return Promise.resolve();
+  return fetch('/api/file?path=' + encodeURIComponent(path)).then(function (r) { return r.json(); }).then(function (data) {
+    if (data.error === 'File too large') return openChunked(path);
+    if (data.binary) {
+      showBinaryMessage(path);
+      return;
+    }
+    if (data.error) { alert(data.error); return; }
+    chunkedFile = null;
+    binaryFile = null;
+    current = data.path || path;
+    editor.readOnly = false;
+    editor.value = data.content;
+    dirty = false;
+    var slash = current.lastIndexOf('/');
+    setCurrentDir(slash === -1 ? '' : current.slice(0, slash));
+    setPathInputValue(displayPath(current));
+    setStatus('');
+    markActive(path);
+    render();
+    editor.scrollTop = 0;
+    saveUiState();
+  }).catch(function () { alert('Failed to open ' + path); });
+}
+
+function renderImage(path) {
+  preview.innerHTML = '';
+  var img = el('img', { 'class': 'image-preview', src: '/api/raw?path=' + encodeURIComponent(path), alt: path });
+  preview.appendChild(img);
+}
+
+function formatSize(n) {
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n >= 1024) return Math.round(n / 1024) + ' KB';
+  return n + ' B';
+}
+
+function updateChunkStatus() {
+  var c = chunkedFile;
+  if (!c) return;
+  setStatus('Large file (' + formatSize(c.size) + ') \u2014 read-only, loaded ' + formatSize(editor.value.length) + (c.eof ? '' : ' (scroll for more)'));
+}
+
+function loadMoreChunk() {
+  var c = chunkedFile;
+  if (!c || c.loading || c.eof) return;
+  c.loading = true;
+  fetch('/api/file?path=' + encodeURIComponent(c.path) + '&offset=' + c.nextOffset + '&limit=' + CHUNK_SIZE)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      c.loading = false;
+      if (data.error) { setStatus('Failed to load more: ' + data.error); return; }
+      if (!chunkedFile || chunkedFile !== c || current !== c.path) return;
+      var top = editor.scrollTop;
+      editor.value += data.content || '';
+      editor.scrollTop = top;
+      c.nextOffset = data.nextOffset;
+      c.size = data.size;
+      c.eof = data.eof;
+      updateChunkStatus();
+      render();
+    })
+    .catch(function () { c.loading = false; setStatus('Failed to load more'); });
+}
+
+function openChunked(path) {
+  if (dirty && !confirm('Discard unsaved changes?')) return Promise.resolve();
+  return fetch('/api/file?path=' + encodeURIComponent(path) + '&offset=0&limit=' + CHUNK_SIZE).then(function (r) { return r.json(); }).then(function (data) {
+    if (data.error) { alert(data.error); return; }
+    binaryFile = null;
+    current = data.path || path;
+    chunkedFile = { path: current, nextOffset: data.nextOffset, size: data.size, eof: data.eof, loading: false };
+    editor.readOnly = true;
+    editor.value = data.content || '';
+    dirty = false;
+    var slash = current.lastIndexOf('/');
+    setCurrentDir(slash === -1 ? '' : current.slice(0, slash));
+    setPathInputValue(displayPath(current));
+    markActive(path);
+    updateChunkStatus();
+    render();
+    editor.scrollTop = 0;
+    saveUiState();
+  }).catch(function () { alert('Failed to open ' + path); });
+}
+
+function openImage(path) {
+  if (dirty && !confirm('Discard unsaved changes?')) return Promise.resolve();
+  var url = '/api/raw?path=' + encodeURIComponent(path);
+  return fetch(url, { method: 'HEAD' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    chunkedFile = null;
+    binaryFile = null;
+    current = path;
+    editor.readOnly = true;
+    editor.value = '';
+    dirty = false;
+    var slash = path.lastIndexOf('/');
+    setCurrentDir(slash === -1 ? '' : path.slice(0, slash));
+    setPathInputValue(displayPath(path));
+    setStatus('Image preview (read-only)');
+    markActive(path);
+    renderImage(path);
+    saveUiState();
+  }).catch(function () { alert('Failed to open ' + path); });
+}
+
+function save() {
+  if (!current || isImage(current) || chunkedFile || binaryFile) return;
+  fetch('/api/file?path=' + encodeURIComponent(current), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'text/plain' },
+    body: editor.value
+  }).then(function (r) { return r.json(); }).then(function (data) {
+    if (data.error) { alert(data.error); return; }
+    dirty = false;
+    setStatus('Saved ' + new Date().toLocaleTimeString());
+  }).catch(function () { alert('Failed to save'); });
+}
+
+function render() {
+  var content = editor.value;
+  if (isImage(current)) {
+    renderImage(current);
+    return;
+  }
+  if (binaryFile) {
+    preview.innerHTML = '<div class="note">Binary file \u2014 not supported for preview.</div>';
+    return;
+  }
+  if (isMarkdown(current)) {
+    preview.innerHTML = marked.parse(content);
+    handleMermaid();
+  } else if (extOf(current) === 'drawio') {
+    // handled by drawio container
+  } else if (BINARY_EXT[extOf(current)]) {
+    preview.innerHTML = '<div class="note">Binary file not supported for preview.</div>';
+  } else {
+    var lang = EXT_LANG[extOf(current)] || '';
+    preview.innerHTML = '<pre><code class="' + (lang ? 'language-' + lang : '') + '">' + escapeHtml(content) + '</code></pre>';
+    var blocks = preview.querySelectorAll('pre code');
+    for (var i = 0; i < blocks.length; i++) {
+      try { hljs.highlightElement(blocks[i]); } catch (e) {}
+    }
+  }
+}
+
+function handleMermaid() {
+  var blocks = preview.querySelectorAll('pre code.language-mermaid');
+  blocks.forEach(function (b) {
+    var pre = b.closest('pre');
+    if (!pre) return;
+    var div = el('div', { 'class': 'mermaid' });
+    div.textContent = b.textContent;
+    pre.parentNode.replaceChild(div, pre);
+  });
+  try { mermaid.run(); } catch (e) {}
+}
+
+// path input handler
+function fallbackToCurrent(badPath) {
+  fetchTree(curPath).then(function (data) {
+    var kids = (data && data.children) || [];
+    var firstMd = null;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].type === 'file' && isMarkdown(kids[i].path)) { firstMd = kids[i].path; break; }
+    }
+    openDir(curPath);
+    if (firstMd) openFile(firstMd).then(function () { setStatus('Not found: ' + badPath); });
+    else setStatus('Not found: ' + badPath);
+  }).catch(function () { openDir(curPath); setStatus('Not found: ' + badPath); });
+}
+function goToPath() {
+  var p = pathInput.value.trim();
+  if (!p) return;
+  var rel;
+  if (p.startsWith('/')) {
+    var rp = (rootPath || '').replace(/\/+$/, '');
+    if (p === rp || p === rp + '/' || p === '/') rel = '';
+    else if (p.startsWith(rp + '/')) rel = p.slice(rp.length + 1);
+    else { fallbackToCurrent(p); return; }
+    rel = normalizeRel(rel);
+  } else {
+    rel = normalizeRel(curPath ? curPath + '/' + p : p);
+  }
+  fetchTree(rel).then(function (data) {
+    if (data && data.children) {
+      openDir(data.path || rel);
+    } else if (isImage(rel)) {
+      openImage(rel);
+    } else {
+      fetch('/api/file?path=' + encodeURIComponent(rel)).then(function (r) { return r.json(); }).then(function (data2) {
+        if (data2.error) { fallbackToCurrent(p); return; }
+        openFile(rel);
+      }).catch(function () { fallbackToCurrent(p); });
+    }
+  }).catch(function () { fallbackToCurrent(p); });
+}
+pathInput.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    goToPath();
+  }
+});
+pathInput.addEventListener('input', resizePathInput);
+window.addEventListener('resize', resizePathInput);
+var pathGoBtn = document.getElementById('path-go');
+pathGoBtn.addEventListener('click', function () { goToPath(); });
+
+var toolbarBtns = document.querySelectorAll('[data-cmd]');
+for (var i = 0; i < toolbarBtns.length; i++) {
+  toolbarBtns[i].addEventListener('click', function () {
+    var cmd = this.getAttribute('data-cmd');
+    insertMarkdownAtCursor(cmd);
+  });
+}
+
+editor.addEventListener('input', function () {
+  dirty = true;
+  setStatus('Editing (unsaved)');
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 150);
+});
+
+editor.addEventListener('scroll', function () {
+  if (!chunkedFile || chunkedFile.loading || chunkedFile.eof) return;
+  if (editor.scrollTop + editor.clientHeight >= editor.scrollHeight - 200) loadMoreChunk();
+});
+
+saveBtn.addEventListener('click', save);
+
+btnUp.addEventListener('click', function () {
+  var idx = curPath.lastIndexOf('/');
+  if (idx <= 0) openDir('');
+  else openDir(curPath.slice(0, idx));
+});
+
+document.addEventListener('keydown', function (ev) {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's') {
+    ev.preventDefault();
+    save();
+  }
+});
+
+window.addEventListener('beforeunload', function (e) {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+function initSplitters() {
+  var splitLeft = document.getElementById('split-left');
+  var splitRight = document.getElementById('split-right');
+  if (!splitLeft || !splitRight || !rightPane) return;
+  var mainEl = splitLeft.parentNode;
+  var MIN = 120;
+  var SPLIT = 12;
+
+  splitLeft.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    var startX = ev.clientX;
+    var startW = tree.getBoundingClientRect().width;
+    var maxW = mainEl.clientWidth - rightPane.getBoundingClientRect().width - SPLIT - MIN;
+    splitLeft.classList.add('dragging');
+    try { splitLeft.setPointerCapture(ev.pointerId); } catch (e) {}
+    function move(e2) {
+      var w = Math.max(MIN, Math.min(maxW, startW + (e2.clientX - startX), mainEl.clientWidth - SPLIT - MIN));
+      tree.style.width = w + 'px';
+    }
+    function up() {
+      splitLeft.classList.remove('dragging');
+      splitLeft.removeEventListener('pointermove', move);
+      splitLeft.removeEventListener('pointerup', up);
+      saveUiState();
+    }
+    splitLeft.addEventListener('pointermove', move);
+    splitLeft.addEventListener('pointerup', up);
+  });
+
+  splitRight.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    var startX = ev.clientX;
+    var startW = rightPane.getBoundingClientRect().width;
+    var maxW = mainEl.clientWidth - tree.getBoundingClientRect().width - SPLIT - MIN;
+    splitRight.classList.add('dragging');
+    try { splitRight.setPointerCapture(ev.pointerId); } catch (e) {}
+    function move(e2) {
+      var w = Math.max(MIN, Math.min(maxW, startW - (e2.clientX - startX)));
+      setRightPaneWidth(w);
+    }
+    function up() {
+      splitRight.classList.remove('dragging');
+      splitRight.removeEventListener('pointermove', move);
+      splitRight.removeEventListener('pointerup', up);
+      saveUiState();
+    }
+    splitRight.addEventListener('pointermove', move);
+    splitRight.addEventListener('pointerup', up);
+  });
+
+  splitLeft.addEventListener('dblclick', function () {
+    tree.style.width = '280px';
+    saveUiState();
+  });
+  splitRight.addEventListener('dblclick', function () {
+    if (rightPane.style) {
+      rightPane.style.flex = '1 1 0';
+      rightPane.style.width = '';
+    }
+    saveUiState();
+  });
+}
+initSplitters();
+
+initTree();
+
+</script>
+</body>
+</html>

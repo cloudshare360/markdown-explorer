@@ -1,0 +1,60 @@
+---
+name: markdown-explorer
+description: Deep project context for agentic development of the markdown-explorer (server API, UI structure, conventions, UX polish)
+---
+
+# markdown-explorer skill
+
+This skill gives an agent full working context for the markdown-explorer project so it can make changes quickly, verify them, and keep the UI professional — with minimal back-and-forth and low token usage.
+
+## What this project is
+
+A browser-based markdown explorer/editor. A Node HTTP server (`bin/markdown-explorer.js`) serves a single-page app (`public/index.html`) at `http://localhost:8088`. No build step, no runtime dependencies. Maintains a `docs/sdlc/` folder of reverse-engineered artifacts (requirements, design, implementation analysis, test plan, changelog) that all root documents are derived from.
+
+## Server (bin/markdown-explorer.js)
+
+Endpoints:
+
+- `GET /api/tree?path=` → `{ path, children: [{type:'dir'|'file', name, path, lazy?}] }` — lazy, one level only. Root path is `''`.
+- `GET /api/file?path=` → `{ path, content }` — reads file as utf8, 2MB cap.
+- `PUT /api/file?path=` → saves content (text/plain body), 10MB cap → `{ ok, path, bytes }`.
+- `GET|PUT /api/state` → `{ file, expanded[] }` — persisted to `/tmp/markdown-explorer-state.json`.
+- `GET /` → `public/index.html`.
+
+Path safety: `safePath()` rejects traversal outside root. Ignored names: dotfiles, `node_modules`, `.git`, `data`, `build`, `dist`, `target`, `.terraform`, `.kilo`, `*.tfstate*`.
+
+## UI (public/index.html)
+
+3-pane grid: tree (280px) | editor | preview.
+
+- Tree: `<details>/<summary>` per dir, lazy-loaded children; files are `.file` divs with `data-path`; click opens file.
+- Editor: `<textarea id="editor">`, `input` → debounced 150ms `render()`; `dirty` flag; Ctrl/Cmd+S saves; `beforeunload` confirm.
+- Preview: marked.js + highlight.js; `language-mermaid` blocks → mermaid; `drawio` → draw.io viewer; binary → note div.
+- Breadcrumbs (`#crumb-nav`): root segment labeled `Root`, last segment gets `active` class, full path always visible (header wraps, no ellipsis clipping on the crumb). Every segment opens its folder.
+- Path jump: `#path-input` + **Go** button (`#path-go`); Enter also triggers `goToPath()`.
+  - Valid dir → `openDir(p)`; valid file → `openFile(p)`.
+  - Invalid path → `fallbackToCurrent(badPath)`: setStatus 'Not found', show current folder path (`openDir(curPath)` lists its files/folders), then render the first markdown file in the current folder if one exists.
+- `#btn-up` goes one level up; at root it stays at root.
+- Toolbar buttons `data-cmd` insert markdown at cursor/selection.
+- `BINARY_EXT` = {pdf, docx, xlsx, pptx, xls, zip, png, jpg, jpeg, gif, svg, bmp}; `txt: null`. Binary files: alert + never load into editor (checked in `openFile` and state restore).
+
+## Conventions (follow these)
+
+- No code comments unless asked.
+- All UI style lives in the `<style>` block of `public/index.html`.
+- Keep changes small and verifiable; run `npm test` after touching server or shared logic.
+- Verify server is running on 8088 before UI checks (`curl http://localhost:8088/`).
+
+## UX / look-and-feel goals (optimize these)
+
+- Professional, clean look: subtle borders, hover states, active selection colors, focus outlines, monospace editor, readable line height.
+- Responsive-ish: grid with `minmax(0, 1fr)` so panes don't overflow; ellipsis truncation for long names.
+- Fast: lazy tree, debounced render, no layout thrash; cache DOM refs.
+- Accessible: button titles, keyboard (Ctrl+S, Enter on path input), scrollIntoView on navigation.
+
+## Token-usage tips
+
+- Prefer `read`/`grep`/`glob` over `cat`/`ls` for file inspection.
+- Batch independent reads in one block.
+- Run `node --test test/*` to self-verify instead of asking.
+- Keep AGENTS.md and this skill concise; they are the project's shared context.

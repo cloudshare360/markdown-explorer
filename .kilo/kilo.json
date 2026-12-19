@@ -1,0 +1,35 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "default_agent": "code",
+  "small_model": "openrouter/free",
+  "instructions": ["AGENTS.md"],
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "node *": "allow",
+      "npm *": "allow",
+      "npx *": "allow",
+      "ls *": "allow",
+      "pwd *": "allow",
+      "which *": "allow",
+      "curl *": "allow",
+      "mkdir *": "allow",
+      "cp *": "allow",
+      "rm test/*": "allow",
+      "rm -r test/*": "allow"
+    },
+    "edit": {
+      "*": "allow"
+    },
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "task": "allow",
+    "todowrite": "allow",
+    "skill": "allow"
+  },
+  "compaction": {
+    "auto": true,
+    "prune": true
+  }
+}

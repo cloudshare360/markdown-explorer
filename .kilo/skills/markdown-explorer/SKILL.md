@@ -58,3 +58,37 @@ Path safety: `safePath()` rejects traversal outside root. Ignored names: dotfile
 - Batch independent reads in one block.
 - Run `node --test test/*` to self-verify instead of asking.
 - Keep AGENTS.md and this skill concise; they are the project's shared context.
+
+## Model selection (free tier)
+
+This project runs on the Kilo free tier (`kilo-auto/free`, `small_model: openrouter/free`). Use the matching model per task type so quality stays high without burning credits:
+
+| Task type | Recommended model / tier | Reasoning effort (variant) | Notes |
+|---|---|---|---|
+| Session setup, context compaction, commit messages, session titles | Auto Free / small model | `none` | Lightweight background tasks; configured via `small_model` |
+| File inspection, grep/glob, simple lookups, README edits | Auto Free / Solar Mini 4.5 (free) | `none` or `low` | Fast, cheap, good for straightforward edits |
+| Routine code edits, test generation, straightforward refactors | Auto Free / Solar Mini 4.5 (free) | `medium` | Balanced speed/capability for implementation work |
+| Complex debugging, tracing failures, root-cause analysis | Auto Free / Nemotron 3 Ultra (free) | `medium` or `high` | Stronger reasoning for debugging; Debug mode |
+| Architecture planning, repo reorganization, design decisions | Auto Free / INTELLECT-4 (free) | `high` or `max` | More capable reasoning for planning/architect tasks |
+| Automated background tasks (CI scripts, tool runners) | Auto Free | — | No credits required; rotates through best free models |
+| Playwright/e2e test authoring & fixing | Auto Free / Solar Mini 4.5 (free) | `medium` | UI interaction patterns are routine |
+| Subagents (task tool) for parallel exploration | Auto Free | — | Subagents inherit unless overridden via `model`/`variant` |
+
+### How to switch models per task
+
+- CLI `task` tool: pass `model` and `variant` to select a specific model/reasoning effort for a subagent.
+- `kilo run --model <model-id>` to switch the session model.
+- Per-agent config in `kilo.jsonc`: `agent.<name>.model` for Code/Architect/Debug/Plan agents.
+- Model precedence: session/agent pick → per-agent config → global config → org recommendation → Auto Free.
+
+### Free model rate limits
+
+Free models are rate-limited to 200 requests/hour. If you hit 429, switch to a different free model or wait. Check `kilo.ai/models` for the live free-model list.
+
+### Recommended defaults for this project
+
+- Default agent (`code`): Auto Free (`kilo-auto/free`), Solar Mini 4.5 `medium` variant for coding turns.
+- Debug/root-cause: Nemotron 3 Ultra `medium`/`high`.
+- Planning/reorg: INTELLECT-4 `high`/`max`.
+- Background/small tasks: Auto Small / openrouter/free.
+

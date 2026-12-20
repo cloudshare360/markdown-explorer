@@ -1,0 +1,10 @@
+{
+  "name": "markdown-explorer-frontend-react",
+  "version": "2.0.0",
+  "description": "markdown-explorer React frontend variant (implements docs/URL-DESIGN.md contract)",
+  "private": true,
+  "scripts": {
+    "start": "serve . -l 8081"
+  },
+  "dependencies": {}
+}

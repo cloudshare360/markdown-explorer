@@ -45,3 +45,8 @@ Browser-based markdown explorer / editor served by a small Node HTTP server. Thr
 - State (open file + expanded dirs) saved/restored via `/api/state`.
 - Editor input debounced at 150ms before preview re-render.
 - Large text files (>2 MB): opened read-only in paged mode; first 64 KB chunk loads, scrolling near the bottom loads the next chunk; `hljs.highlightElement` is skipped for chunked files to avoid main-thread blocking.
+
+## Model selection (agent configuration)
+
+Per-task model/variant guidance and the framework→LLM matrix live in `.kilo/skills/markdown-explorer/SKILL.md` ("Model selection (free tier)" + "Framework-to-LLM matrix") and `v2-fullstack/docs/MODEL-REFERENCE.md`. When adding frontend/backend frameworks, match the model to the framework and role per that matrix.
+

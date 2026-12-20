@@ -24,6 +24,7 @@ export function render() {
     dom.preview.innerHTML = marked.parse(content);
     handleMermaid();
   } else if (extOf(state.current) === 'drawio') {
+    renderDrawio(state.current);
   } else if (BINARY_EXT[extOf(state.current)]) {
     dom.preview.innerHTML = '<div class="note">Binary file not supported for preview.</div>';
   } else {
@@ -35,6 +36,30 @@ export function render() {
         try { hljs.highlightElement(blocks[i]); } catch (e) {}
       }
     }
+  }
+}
+
+// Render a .drawio file using the jgraph drawio viewer.
+// The viewer processes elements with class "mxgraph" and a data-mxgraph JSON
+// attribute (containing "xml" or "url"). We fetch the raw XML and inject it.
+export async function renderDrawio(path) {
+  dom.preview.innerHTML = '<div class="note">Loading diagram\u2026</div>';
+  let xml;
+  try {
+    const res = await fetch(rawUrl(path));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    xml = await res.text();
+  } catch (e) {
+    dom.preview.innerHTML = '<div class="note">Failed to load diagram: ' + escapeHtml(String(e.message || e)) + '</div>';
+    return;
+  }
+  const holder = el('div', { 'class': 'mxgraph', 'data-mxgraph': JSON.stringify({ xml: xml }) });
+  dom.preview.innerHTML = '';
+  dom.preview.appendChild(holder);
+  if (typeof window.GraphViewer === 'function') {
+    try { window.GraphViewer.processElements(); } catch (e) {}
+  } else {
+    dom.preview.innerHTML = '<div class="note">Diagram viewer failed to load.</div>';
   }
 }
 

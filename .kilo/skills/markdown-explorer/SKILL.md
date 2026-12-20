@@ -92,3 +92,46 @@ Free models are rate-limited to 200 requests/hour. If you hit 429, switch to a d
 - Planning/reorg: INTELLECT-4 `high`/`max`.
 - Background/small tasks: Auto Small / openrouter/free.
 
+## Framework-to-LLM matrix
+
+When adding frontend/backend frameworks to markdown-explorer, match the model to the framework and role:
+
+| Framework | Role | Primary LLM | Secondary LLM | Notes |
+|---|---|---|---|---|
+| React (frontend) | UI components | Claude Sonnet 5.5 | GPT-6 Sol | General frontend coding |
+| Next.js (frontend+backend) | App Router, API routes, server actions | Claude Fable 5.2 | GPT-6.3 Astra | Framework evals list this as highest first-attempt pass |
+| Angular (frontend) | Components + TypeScript | Claude Sonnet 5.5 | GPT-6 Sol | Enterprise frontend alternative |
+| Vue.js (frontend) | Components + TypeScript | Claude Sonnet 5.5 | Gemini Hydrogen | Lightweight full-stack option |
+| Svelte (frontend) | Components + TypeScript | Claude Sonnet 5.5 | GPT-6 Sol | Integrated SvelteKit option |
+| Node.js (backend) | Runtime/API | Claude Sonnet 5.5 | GPT-6 Sol | Runtime, not a frontend framework |
+| Express.js (backend) | Lightweight API | Claude Sonnet 5.5 | GPT-6 Sol | Minimal backend |
+| Fastify (backend) | High-performance API | Claude Sonnet 5.5 | GPT-6 Sol | Performance-focused backend |
+| NestJS (backend) | Enterprise API / microservices | Claude Opus 5.5 | GPT-6.3 Astra | Structured backend, official AI agent skills |
+
+**Recommended stack priorities:**
+
+| Priority | Framework | Reason |
+|---|---|---|
+| 1 | React + TypeScript | Main frontend foundation |
+| 2 | Next.js | Full-stack React development |
+| 3 | NestJS | Structured enterprise backend |
+| 4 | Express.js | Lightweight Node.js APIs |
+| 5 | Angular | Enterprise frontend alternative |
+| 6 | Fastify | High-performance backend alternative |
+| 7 | Vue / Svelte | Additional framework exposure |
+
+**Strongest recommendation:** Standardize primary development around React + Next.js + TypeScript + NestJS. Maintain Angular + Express as a second reference stack for enterprise projects.
+
+**Important:** These model names are candidates to verify against your provider's current catalog. Check actual API availability through OpenRouter or your selected provider before configuring them. Markdown-explorer's current stack is deliberately framework-free (plain Node.js `http` + vanilla ES modules) so any framework can be swapped in later against the same JSON/raw API.
+
+### Agent roles & recommended models
+
+| Role | Model |
+|---|---|
+| Premium coding agent | Claude Opus 5.5 |
+| Primary everyday coding | Claude Sonnet 5.5 |
+| Complex independent reasoning | GPT-6.2 Astra |
+| Fast routine changes | Claude Haiku 5.5 |
+| Visual and multimodal exploration | Gemini Helium |
+
+

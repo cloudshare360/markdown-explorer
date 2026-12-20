@@ -1,42 +1,47 @@
-# Markdown Explorer
+# Markdown Explorer v2 (Fullstack)
 
 Browser-based markdown explorer / editor served by a small Node HTTP server. Three-pane layout: file tree (left), toolbar + textarea editor (middle), live preview (right).
 
 ## Project layout
 
-- `bin/markdown-explorer.js` — Node HTTP server. Endpoints: `GET /api/tree?path=...` (lazy, one level; response `{ path, root, children }` — `path` relative, `root` absolute), `GET /api/file?path=...` (raw text; binary content sniff → 415; `offset`/`limit` params return ranged chunks `{ content, offset, nextOffset, size, eof }`; default read cap 2MB → 413 `{ error, size, max }`), `PUT /api/file?path=...` (save, cap 10MB), `GET /api/raw?path=...` (raw bytes with image content-type, 25MB cap), `GET|PUT /api/state`. `safePath()` rejects traversal outside root (403). Serves `public/index.html` at `/`. State persisted to `/tmp/markdown-explorer-state.json`. Ignored dirs: `node_modules`, `.git`, `data`, `build`, `dist`, `target`, `.terraform`, `.kilo`, dotfiles, `*.tfstate*`.
-- `public/index.html` — single-page UI: breadcrumb navigation (root labeled `Root`, full path visible, last segment `active`), path-input jump with a **Go** button next to it (textarea that auto-sizes to the path — width `len + 10` ch, wraps to multiple lines when the window is narrow), save (💾 / Ctrl+S), unsaved-changes confirm, marked.js + highlight.js rendering, mermaid and draw.io XML blocks, binary-file guard (archives/office/binaries like pdf/docx/zip/tar/gz/… are not editable — a read-only message is shown in the middle editor pane, no alert; address bar still shows the file's full path).
-  - Images (png/jpg/jpeg/gif/svg/bmp/webp/ico/avif) are never loaded into the editor — they render in the rightmost preview pane via `<img src="/api/raw?path=...">` (read-only; save is a no-op).
-  - Path input always mirrors the selection: clicking a folder (open or collapse) shows `root/folder`, clicking a file shows `root/folder/file`, clicking a breadcrumb/up/Go/invalid-path updates it too.
-  - Invalid path (Enter/Go with a path that is not a folder or file, or outside the server root): show the current folder's path, list its files/folders, and render the first markdown file in the current folder if one exists (status line shows `Not found: <path>`).
-  - Root navigation: `←` goes to root; breadcrumb root segment labeled `Root`.
-  - Tree indentation: folder rows and file rows share the same base padding; nesting depth comes only from `.indent`, so root-level files align with root-level folders and children sit visibly deeper.
-  - Resizable panes: `.splitter` bars (`#split-left`, `#split-right`) between tree/mid/right; drag to resize, min 120px per pane, double-click resets; widths persisted in `/api/state` (`treeWidth`, `rightWidth`).
-  - Large text files (>2MB): opened read-only in paged mode — first 64KB chunk via `/api/file?offset=0&limit=65536`, scrolling the editor near the bottom loads the next chunk (`loadMoreChunk`); status shows `Large file (size) — read-only, loaded X (scroll for more)`; save/toolbar disabled while chunked.
-  - Server-detected binaries (415 `{ binary: true }`, e.g. extensionless executables): same as extension-based binary — read-only message in the middle editor pane (`showBinaryMessage`), preview note, status `Binary file (not editable)`; address bar shows the clicked file's full path; save/toolbar are no-ops.
-- `docs/sdlc/` — SDLC artifacts pipeline: `README.md` (update policy), `01-requirements.md` (single source of truth for functional/UI/server requirements), `02-analysis.md`, `03-design.md`, `04-tasks.md`, `05-project-tracker.md`, `06-execution-plan.md`, `07-implementation-log.md`. User inputs are evaluated against `docs/sdlc/01-requirements.md` first; downstream docs are derived from it.
-- `docs/SPECIFICATION.md` — detailed ID-tagged specification (reverse-engineered from code; companion to `docs/sdlc/01-requirements.md`).
-- `start.sh` / `stop.sh` — lifecycle scripts.
-- `package.json` — package manifest (no runtime deps; server uses Node built-ins).
+- `v1-monolith/` — v1.0.0 snapshot (`bin/`, `public/`, `test/`, `docs/sdlc/`, `start.sh`, `stop.sh`)
+- `v2-fullstack/` — v2 fullstack application
+  - `backend/bin/markdown-explorer.js` — Node HTTP server CLI (thin entry requiring `../src/cli`). Endpoints: `GET /api/tree?path=...` (lazy, one level; response `{ path, root, children }` — `path` relative, `root` absolute), `GET /api/file?path=...` (raw text; binary content sniff → 415; `offset`/`limit` params return ranged chunks `{ content, offset, nextOffset, size, eof }`; default read cap 2MB → 413 `{ error, size, max }`), `PUT /api/file?path=...` (save, cap 10MB), `GET /api/raw?path=...` (raw bytes with image content-type, 25MB cap), `GET|PUT /api/state`. `safePath()` rejects traversal outside root (403). Serves `frontend/index.html` at `/`. State persisted to `/tmp/markdown-explorer-state.json`. Ignored dirs: `node_modules`, `.git`, `data`, `build`, `dist`, `target`, `.terraform`, `.kilo`, dotfiles, `*.tfstate*`.
+  - `backend/src/` — `app.js`, `cli.js`, `lib/*` (constants, content, paths, respond, state, tree), `routes/*` (file, raw, state, static, tree), `test/*` (unit + cucumber features)
+  - `frontend/` — ES-module SPA (`js/*`, `css/main.css`, `index.html`, `test/`)
+  - `jest.config.backend.js`, `jest.config.frontend.js` — Jest unit test configs
+  - `cucumber.js` — Cucumber API test config
+  - `playwright.config.js` — Playwright E2E config (webServer on port 8123, channel chrome)
+  - `package.json` — v2 manifest (scripts, version 2.0.0); `frontend/package.json` (type: module)
+  - `start.sh` / `stop.sh` — lifecycle scripts (serve `backend/bin/markdown-explorer.js`, root = launch dir)
+  - `docs/` — `SPECIFICATION.md`, `MODEL-REFERENCE.md`
+  - `node_modules/`
+- `.kilo/` — Kilo agent configuration + skills (`skills/markdown-explorer/SKILL.md`)
+- `.gitignore`, `AGENTS.md`, `README.md` (v2)
 
 ## Running
 
-- `npm start` → `node bin/markdown-explorer.js` → http://localhost:8088 (root = cwd)
-- `npm run dev` → `nodemon bin/markdown-explorer.js` (auto-restart on server file changes)
-- `./start.sh` — same, defaults root to `$PWD` (the directory where `start.sh` is run); override via `MARKDOWN_EXPLORER_ROOT` env var
-- `node bin/markdown-explorer.js [folder] [-p port]` — custom root/port
-- `./stop.sh` — stop the pid-file server, nodemon dev server, or anything listening on port 8088
+- `cd v2-fullstack && npm start` → `node backend/bin/markdown-explorer.js` → http://localhost:8088 (root = cwd)
+- `cd v2-fullstack && npm run dev` → `nodemon backend/bin/markdown-explorer.js` (auto-restart on server file changes)
+- `./v2-fullstack/start.sh` — same, defaults root to `$PWD` (the directory where start.sh is run); override via `MARKDOWN_EXPLORER_ROOT` env var
+- `cd v2-fullstack && node backend/bin/markdown-explorer.js [folder] [-p port]` — custom root/port
+- `./v2-fullstack/stop.sh` — stop the pid-file server, nodemon dev server, or anything listening on port 8088
 
 ## Testing
 
-- `npm test` → `node --test test/*` (unit + integration tests under `test/`)
+- `cd v2-fullstack && npm test` → `test:unit:backend` + `test:unit:frontend` + `test:api` + `test:e2e`
+- `npm run test:unit:backend` → Jest (58 tests)
+- `npm run test:unit:frontend` → Jest (9 tests)
+- `npm run test:api` → Cucumber (17 scenarios / 169 steps)
+- `npm run test:e2e` → Playwright (10 tests)
 
 ## Conventions
 
 - Do not add comments to code unless asked.
-- Keep UI polish inside the `<style>` block of `public/index.html`; no external CSS build step.
+- Keep UI polish inside the `<style>` block of `v2-fullstack/frontend/index.html`; no external CSS build step.
 - Binary extensions (`BINARY_EXT`) must never be loaded into the editor as editable text — show a read-only binary message in the middle editor pane instead (no alert); images render in the rightmost preview pane via `/api/raw` (read-only).
 - Tree loading is lazy (one level per expand); dirs marked `lazy` load children on demand.
 - Tree rows (folders and files) share the same base padding; nesting comes only from `.indent` (do not hard-code extra padding on `.file`).
 - State (open file + expanded dirs) saved/restored via `/api/state`.
 - Editor input debounced at 150ms before preview re-render.
+- Large text files (>2 MB): opened read-only in paged mode; first 64 KB chunk loads, scrolling near the bottom loads the next chunk; `hljs.highlightElement` is skipped for chunked files to avoid main-thread blocking.

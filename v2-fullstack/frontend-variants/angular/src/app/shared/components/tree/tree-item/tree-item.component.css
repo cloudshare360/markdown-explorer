@@ -1,0 +1,33 @@
+.tree-item-file {
+  padding: 3px 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+}
+
+.tree-item-file:hover {
+  background: #e5f3ff;
+  border: 1px dotted #7da2ce;
+}
+
+.tree-item-file.active {
+  background: #cce4f7;
+  border: 1px solid #99d8ff;
+}
+
+.tree-item-file .icon {
+  width: 18px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.tree-item-file .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

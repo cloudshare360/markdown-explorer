@@ -1,0 +1,37 @@
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 8px;
+  background: #f0f0f0;
+  border-bottom: 1px solid #d4d4d4;
+  align-items: center;
+}
+
+#toolbar .sep {
+  width: 1px;
+  align-self: stretch;
+  background: #d4d4d4;
+  margin: 2px 3px;
+}
+
+#toolbar .toolbar-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid #adadad;
+  background: #fff;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  color: #1a1a1a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#toolbar .toolbar-btn:hover {
+  background: #e5f1fb;
+  border-color: #0078d7;
+}

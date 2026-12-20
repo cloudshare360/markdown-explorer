@@ -2,18 +2,15 @@ import { Component, Input, Output, EventEmitter, HostListener } from '@angular/c
 
 @Component({
   selector: 'app-splitter',
-  template: `
-    <div [attr.id]="id" class="splitter"
-      [class.dragging]="dragging"
-      title="Drag to resize (double-click to reset)"
-      (mousedown)="onMouseDown($event)"
-      (dblclick)="onDoubleClick()"></div>
-  `,
-  styles: []
+  templateUrl: './splitter.component.html',
+  styleUrls: ['./splitter.component.css'],
+  host: {
+    '(mousedown)': 'onMouseDown($event)',
+    '(dblclick)': 'onDoubleClick()'
+  }
 })
 export class SplitterComponent {
-  @Input() id: string = '';
-  @Input() initialWidth: number = 280;
+  @Input() width: number = 280;
   @Output() drag = new EventEmitter<number>();
 
   dragging: boolean = false;
@@ -23,12 +20,9 @@ export class SplitterComponent {
   onMouseDown(event: MouseEvent): void {
     this.dragging = true;
     this.startX = event.clientX;
-    const parent = event.target as Element;
-    const treeEl = parent.parentElement?.querySelector('#tree');
-    this.startWidth = treeEl ? (treeEl as HTMLElement).offsetWidth : this.initialWidth;
+    this.startWidth = this.width;
     document.addEventListener('mousemove', this.onMouseMove);
     document.addEventListener('mouseup', this.onMouseUp);
-    (event.target as Element).classList.add('dragging');
   }
 
   onMouseMove = (event: MouseEvent): void => {
@@ -49,8 +43,6 @@ export class SplitterComponent {
 
   @HostListener('window:beforeunload', ['$event'])
   beforeUnloadHandler(): void {
-    if (this.dragging) {
-      this.onMouseUp();
-    }
+    if (this.dragging) this.onMouseUp();
   }
 }

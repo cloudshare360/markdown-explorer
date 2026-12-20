@@ -1,29 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-
-export interface ChunkedFile {
-  path: string;
-  nextOffset: number;
-  size: number;
-  eof: boolean;
-  loading: boolean;
-}
-
-export interface AppState {
-  current: string | null;
-  dirty: boolean;
-  chunkedFile: ChunkedFile | null;
-  binaryFile: string | null;
-  CHUNK_SIZE: number;
-  loadedDirs: Record<string, boolean>;
-  curPath: string;
-  rootPath: string;
-  treeBase: string;
-  content: string;
-  editorValue: string;
-  status: string;
-  loaded: Record<string, any[]>;
-}
+import { AppState, ChunkedFile } from '../../models/app-state.model';
+export { AppState, ChunkedFile } from '../../models/app-state.model';
 
 @Injectable({ providedIn: 'root' })
 export class StateService {
@@ -37,6 +15,7 @@ export class StateService {
     curPath: '',
     rootPath: '',
     treeBase: '',
+    displayPath: '',
     content: '',
     editorValue: '',
     status: '',

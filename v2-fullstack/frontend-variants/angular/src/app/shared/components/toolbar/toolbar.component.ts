@@ -43,14 +43,8 @@ function insert(cmd: string, sel: string): string {
 
 @Component({
   selector: 'app-toolbar',
-  template: `
-    <div id="toolbar">
-      <button *ngFor="let c of cmds" [attr.data-cmd]="c.cmd" [title]="c.cmd"
-        (click)="onClick(c.cmd)" class="toolbar-btn">{{ c.label }}</button>
-      <span class="sep"></span>
-    </div>
-  `,
-  styles: []
+  templateUrl: './toolbar.component.html',
+  styleUrls: ['./toolbar.component.css']
 })
 export class ToolbarComponent {
   @Input() editorValue: string = '';

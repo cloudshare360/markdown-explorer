@@ -1,0 +1,8 @@
+<div style="display:flex;gap:5px;align-items:center">
+  <textarea #pathInput id="path-input" rows="1" spellcheck="false"
+    placeholder="Paste path…" title="Navigate to a path"
+    [value]="pathValue"
+    (input)="onInput($event)"
+    (keydown)="onKeyDown($event)"></textarea>
+  <button id="path-go" title="Go" (click)="onGo()">Go</button>
+</div>

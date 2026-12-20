@@ -1,0 +1,15 @@
+<nav id="tree">
+  <div class="root-label">
+    <span class="icon">{{ folderIcon(rootExpanded) }}</span>
+    <span>{{ rootName }}</span>
+  </div>
+  <app-tree-item *ngFor="let child of rootChildren"
+    [item]="child"
+    [loaded]="loaded"
+    [loadedDirs]="loadedDirs"
+    [current]="current"
+    (fileOpen)="fileOpen.emit($event)"
+    (dirOpen)="dirOpen.emit($event)"
+    (loadedChange)="loadedChange.emit($event)">
+  </app-tree-item>
+</nav>

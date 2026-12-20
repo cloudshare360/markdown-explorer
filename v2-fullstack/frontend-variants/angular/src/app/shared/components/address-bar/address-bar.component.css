@@ -1,0 +1,29 @@
+#path-input {
+  flex: 1 1 auto;
+  width: 420px;
+  min-width: 280px;
+  padding: 3px 8px;
+  border: 1px solid #adadad;
+  border-radius: 3px;
+  background: #fff;
+  font: 12px/1.4 Consolas, ui-monospace, Menlo, monospace;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+#path-go {
+  border: 1px solid #adadad;
+  background: linear-gradient(180deg, #ffffff, #f0f0f0);
+  padding: 4px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+#path-go:hover {
+  background: linear-gradient(180deg, #e5f1fb, #cce4f7);
+  border-color: #0078d7;
+}

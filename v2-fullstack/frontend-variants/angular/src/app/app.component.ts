@@ -1,68 +1,12 @@
 import { Component, OnInit, ElementRef, AfterViewInit } from '@angular/core';
-import { ApiService } from './api.service';
-import { StateService, AppState } from './state.service';
+import { ApiService } from './core/services/api.service';
+import { StateService, AppState } from './core/services/state.service';
 import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-root',
-  template: `
-    <header>
-      <span class="title">📁 Markdown Explorer (Angular)</span>
-      <button id="btn-up" title="Go up one level" (click)="onUp()">&#8592;</button>
-      <app-address-bar
-        [current]="current"
-        [rootPath]="rootPath"
-        (go)="onGo($event)">
-      </app-address-bar>
-      <div id="crumb-nav"></div>
-      <span class="status" id="status">{{ status }}</span>
-      <button id="save" title="Save (Ctrl/Cmd+S)" (click)="saveFile()">&#128190; Save</button>
-    </header>
-    <main>
-      <nav id="tree">
-        <div class="root-label">
-          <span class="icon">{{ rootExpanded ? '📂' : '📁' }}</span>
-          <span>{{ rootName }}</span>
-        </div>
-        <app-tree-item *ngFor="let child of rootChildren"
-          [item]="child"
-          [loaded]="loaded"
-          [loadedDirs]="loadedDirs"
-          [current]="current"
-          (fileOpen)="onFileOpen($event)"
-          (dirOpen)="onDirOpen($event)"
-          (loadedChange)="onLoadedChange($event)">
-        </app-tree-item>
-      </nav>
-      <app-splitter id="split-left" [initialWidth]="treeWidth" (drag)="onTreeDrag($event)"></app-splitter>
-      <section id="mid">
-        <div id="toolbar">
-          <button *ngFor="let cmd of toolbarCmds" [attr.data-cmd]="cmd" [title]="cmd"
-            (click)="onToolbarCmd(cmd)" class="toolbar-btn">{{ cmdLabel(cmd) }}</button>
-          <span class="sep"></span>
-        </div>
-        <app-editor
-          [value]="editorValue"
-          [readOnly]="isBinaryFile"
-          [dirty]="dirty"
-          (change)="onEditorChange($event)"
-          (save)="saveFile()">
-        </app-editor>
-      </section>
-      <app-splitter id="split-right" [initialWidth]="rightWidth" (drag)="onRightDrag($event)"></app-splitter>
-      <section id="right">
-        <app-preview
-          [current]="current"
-          [content]="content"
-          [chunkedFile]="chunkedFile"
-          [binaryFile]="binaryFile"
-          [isImageFile]="isImageFile"
-          [isBinaryFile]="isBinaryFile">
-        </app-preview>
-      </section>
-    </main>
-  `,
-  styles: []
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.css']
 })
 export class AppComponent implements OnInit, AfterViewInit {
   title = 'markdown-explorer';
@@ -76,6 +20,7 @@ export class AppComponent implements OnInit, AfterViewInit {
   curPath: string = '';
   rootPath: string = '';
   treeBase: string = '';
+  displayPath: string = '';
   content: string = '';
   editorValue: string = '';
   status: string = '';
@@ -96,8 +41,16 @@ export class AppComponent implements OnInit, AfterViewInit {
   get rootExpanded(): boolean { return !!this.loadedDirs[this.rootPath || '']; }
   get rootName(): string { return this.rootPath || '/'; }
   get rootChildren(): any[] { return this.loaded[this.rootPath || ''] || []; }
-  get isImageFile(): boolean { return Boolean(this.current && /\.(png|jpe?g|gif|svg|bmp|webp|ico|avif)$/i.test(this.current)); }
-  get isBinaryFile(): boolean { return Boolean(this.binaryFile || (this.current && this.isBinaryExt(this.current))); }
+  get isImageFile(): boolean { return Boolean(this.current && this.isImage(this.current)); }
+
+  private isImage(p: string): boolean {
+    return /\.(png|jpe?g|gif|svg|bmp|webp|ico|avif)$/i.test(p || '');
+  }
+
+  private isMarkdown(p: string): boolean {
+    return /\.(md|markdown|mdown)$/i.test(p || '');
+  }
+  get isBinaryFile(): boolean { return this.binaryFile != null; }
 
   private isBinaryExt(p: string): boolean {
     const BINARY_EXT: Record<string, number | null> = {
@@ -125,28 +78,43 @@ export class AppComponent implements OnInit, AfterViewInit {
       this.content = s.content;
       this.editorValue = s.editorValue;
       this.status = s.status;
+      this.displayPath = s.displayPath || '';
+      this.curPath = s.curPath || '';
     });
 
     this.api.loadState().subscribe({
       next: (saved: any) => {
-        if (saved.file) {
-          this.stateService.set({ current: saved.file });
-          this.openFile(saved.file);
-        }
         if (saved.expanded) {
           const ld: Record<string, boolean> = {};
           saved.expanded.forEach((p: string) => { if (p) ld[p] = true; });
           this.stateService.set({ loadedDirs: ld });
         }
+        if (saved.treeWidth) this.treeWidth = saved.treeWidth;
+        if (saved.rightWidth) this.rightWidth = saved.rightWidth;
         this.api.fetchTree('').subscribe({
           next: (data: any) => {
             this.loaded = { ...this.loaded, '': data.children };
             this.loadedDirs = { ...this.loadedDirs, '': true };
             this.stateService.set({ loaded: this.loaded, loadedDirs: this.loadedDirs });
+            if (saved.file) {
+              this.stateService.set({ current: saved.file, displayPath: saved.file });
+              this.openFile(saved.file);
+            } else {
+              let pick: string | null = null;
+              for (const child of data.children || []) {
+                if (child.type === 'file') {
+                  if (this.isImage(child.path) || this.isBinaryExt(child.path)) continue;
+                  if (this.isMarkdown(child.path)) { pick = child.path; break; }
+                  if (!pick) pick = child.path;
+                }
+              }
+              if (pick) {
+                this.stateService.set({ current: pick, displayPath: pick });
+                this.openFile(pick);
+              }
+            }
           }
         });
-        if (saved.treeWidth) this.treeWidth = saved.treeWidth;
-        if (saved.rightWidth) this.rightWidth = saved.rightWidth;
       }
     });
   }
@@ -176,39 +144,93 @@ export class AppComponent implements OnInit, AfterViewInit {
     this.openFile(path);
   }
 
-  openFile(path: string): void {
-    this.stateService.set({ binaryFile: null, chunkedFile: null });
-    this.api.fetchFile(path).subscribe({
-      next: (data: any) => {
-        this.stateService.set({ current: data.path || path });
-        const dir = data.path ? data.path.split('/').slice(0, -1).join('/') : '';
-        this.stateService.set({ curPath: dir });
-        if (data.error && data.binary) {
-          this.stateService.set({ binaryFile: data.path || path, content: '', editorValue: '', dirty: false });
+  openFile(path: string): Promise<void> {
+    if (this.isImage(path)) {
+      this.openImage(path);
+      return Promise.resolve();
+    }
+    if (this.isBinaryExt(path)) {
+      this.showBinaryMessage(path);
+      return Promise.resolve();
+    }
+    if (this.dirty && !confirm('Discard unsaved changes?')) return Promise.resolve();
+    this.stateService.set({ binaryFile: null, chunkedFile: null, displayPath: path });
+    return new Promise<void>((resolve) => {
+      this.api.fetchFile(path).subscribe({
+        next: (data: any) => {
+          this.stateService.set({ current: data.path || path });
+          const dir = data.path ? data.path.split('/').slice(0, -1).join('/') : '';
+          this.stateService.set({ curPath: dir });
+          if (data.error && data.binary) {
+            this.stateService.set({ binaryFile: data.path || path, content: '', editorValue: '', dirty: false, displayPath: path });
+            this.saveUiState();
+            resolve();
+            return;
+          }
+          if (data.error && data.error === 'File too large') {
+            const cf = { path: data.path || path, nextOffset: 0, size: data.size, eof: false, loading: false };
+            this.stateService.set({ chunkedFile: cf });
+            this.api.fetchChunk(data.path || path, 0, 65536).subscribe({
+              next: (first: any) => {
+                this.stateService.set({
+                  chunkedFile: { ...cf, nextOffset: first.nextOffset, size: first.size, eof: first.eof, loading: false },
+                  content: first.content || '',
+                  editorValue: first.content || '',
+                  dirty: false,
+                  displayPath: path
+                });
+                this.saveUiState();
+                resolve();
+              }
+            });
+            return;
+          }
+          this.stateService.set({ content: data.content || '', editorValue: data.content || '', dirty: false, displayPath: path });
           this.saveUiState();
-          return;
-        }
-        if (data.error && data.error === 'File too large') {
-          const cf = { path: data.path || path, nextOffset: 0, size: data.size, eof: false, loading: false };
-          this.stateService.set({ chunkedFile: cf });
-          this.api.fetchChunk(data.path || path, 0, 65536).subscribe({
-            next: (first: any) => {
-              this.stateService.set({
-                chunkedFile: { ...cf, nextOffset: first.nextOffset, size: first.size, eof: first.eof, loading: false },
-                content: first.content || '',
-                editorValue: first.content || '',
-                dirty: false
-              });
-              this.saveUiState();
-            }
-          });
-          return;
-        }
-        this.stateService.set({ content: data.content || '', editorValue: data.content || '', dirty: false });
-        this.saveUiState();
-      },
-      error: () => alert('Failed to open ' + path)
+          resolve();
+        },
+        error: () => { alert('Failed to open ' + path); resolve(); }
+      });
     });
+  }
+
+  openImage(path: string): void {
+    if (this.dirty && !confirm('Discard unsaved changes?')) return;
+    this.stateService.set({
+      current: path,
+      binaryFile: null,
+      chunkedFile: null,
+      content: '',
+      editorValue: '',
+      dirty: false,
+      status: 'Image preview',
+      displayPath: path
+    });
+    const slash = path.lastIndexOf('/');
+    this.stateService.set({ curPath: slash === -1 ? '' : path.slice(0, slash) });
+    this.saveUiState();
+  }
+
+  showBinaryMessage(path: string): void {
+    this.stateService.set({
+      binaryFile: path,
+      chunkedFile: null,
+      current: path,
+      content: '',
+      editorValue: 'Binary file: ' + path + '\n\nThis binary file cannot be displayed as text in the editor.',
+      dirty: false,
+      status: 'Binary file (not editable)',
+      displayPath: path
+    });
+    const slash = path.lastIndexOf('/');
+    this.stateService.set({ curPath: slash === -1 ? '' : path.slice(0, slash) });
+    this.saveUiState();
+  }
+
+  onNavigate(path: string): void {
+    // clicking a folder summary navigates the address bar to that folder (does not load a file)
+    this.stateService.set({ curPath: path, displayPath: path });
+    this.saveUiState();
   }
 
   onDirOpen(path: string, children?: any[]): void {
@@ -216,6 +238,9 @@ export class AppComponent implements OnInit, AfterViewInit {
     if (children) {
       this.loaded = { ...this.loaded, [path]: children };
       this.stateService.set({ loaded: this.loaded });
+    }
+    if (!this.displayPath || this.displayPath === this.curPath) {
+      this.stateService.set({ displayPath: path });
     }
     this.saveUiState();
   }
@@ -227,16 +252,73 @@ export class AppComponent implements OnInit, AfterViewInit {
   }
 
   onGo(path: string): void {
-    this.openFile(path);
+    const p = (path || '').trim();
+    if (!p) return;
+    let rel: string;
+    const rp = (this.rootPath || '').replace(/\/+$/, '');
+    if (p.startsWith('/')) {
+      if (p === rp || p === rp + '/' || p === '/') rel = '';
+      else if (rp && p.startsWith(rp + '/')) rel = p.slice(rp.length + 1);
+      else { this.fallbackToCurrent(p); return; }
+    } else {
+      rel = this.curPath ? this.curPath + '/' + p : p;
+    }
+    rel = rel.replace(/^\/+/, '').replace(/\/+$/, '');
+    this.api.fetchTree(rel).subscribe({
+      next: (data: any) => {
+        if (data && data.children) {
+          this.stateService.set({ curPath: data.path || rel, displayPath: data.path || rel });
+          this.loaded = { ...this.loaded, [data.path || rel]: data.children };
+          this.stateService.set({ loaded: this.loaded });
+          this.saveUiState();
+        } else if (this.isImage(rel)) {
+          this.openImage(rel);
+        } else {
+          this.api.fetchFile(rel).subscribe({
+            next: (d2: any) => {
+              if (d2 && d2.error) { this.fallbackToCurrent(p); return; }
+              this.openFile(rel);
+            },
+            error: () => this.fallbackToCurrent(p)
+          });
+        }
+      },
+      error: () => this.fallbackToCurrent(p)
+    });
+  }
+
+  fallbackToCurrent(badPath: string): void {
+    const revert = this.current || this.curPath;
+    this.api.fetchTree(this.curPath).subscribe({
+      next: (data: any) => {
+        const kids = (data && data.children) || [];
+        let firstMd: string | null = null;
+        for (const k of kids) {
+          if (k.type === 'file' && this.isMarkdown(k.path)) { firstMd = k.path; break; }
+        }
+        this.stateService.set({ curPath: this.curPath, displayPath: revert });
+        if (firstMd) {
+          this.openFile(firstMd).then(() => this.stateService.set({ status: 'Not found: ' + badPath, displayPath: revert }));
+        } else {
+          this.stateService.set({ status: 'Not found: ' + badPath, displayPath: revert });
+        }
+        this.saveUiState();
+      },
+      error: () => {
+        this.stateService.set({ curPath: this.curPath, displayPath: revert, status: 'Not found: ' + badPath });
+      }
+    });
   }
 
   onUp(): void {
     const idx = this.curPath.lastIndexOf('/');
-    if (idx <= 0) this.onDirOpen('');
-    else this.onDirOpen(this.curPath.slice(0, idx));
+    const parent = idx <= 0 ? '' : this.curPath.slice(0, idx);
+    this.stateService.set({ curPath: parent, displayPath: parent });
+    this.saveUiState();
   }
 
   onEditorChange(val: string): void {
+    this.editorValue = val;
     this.stateService.set({ editorValue: val, content: val, dirty: true, status: 'Editing (unsaved)' });
     if (this.renderTimer) clearTimeout(this.renderTimer);
     this.renderTimer = setTimeout(() => {
@@ -246,7 +328,10 @@ export class AppComponent implements OnInit, AfterViewInit {
 
   saveFile(): void {
     if (!this.current) return;
-    this.api.putFile(this.current, this.editorValue).subscribe({
+    const ta = this.elRef.nativeElement.querySelector('#editor') as HTMLTextAreaElement;
+    const value = ta ? ta.value : this.editorValue;
+    this.editorValue = value;
+    this.api.putFile(this.current, value).subscribe({
       next: () => {
         this.stateService.set({ dirty: false, status: 'Saved ' + new Date().toLocaleTimeString() });
         this.saveUiState();

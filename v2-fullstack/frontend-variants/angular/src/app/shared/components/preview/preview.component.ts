@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, AfterViewInit, ElementRef } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, AfterViewInit } from '@angular/core';
 
 declare const marked: any;
 declare const mermaid: any;
@@ -38,14 +38,8 @@ function rawUrl(path: string): string {
 
 @Component({
   selector: 'app-preview',
-  template: `
-    <article id="preview" class="markdown-body">
-      <div *ngIf="isBinaryFile" class="binary-note">Binary file \u2014 read-only (not editable)</div>
-      <img *ngIf="isImageFile && current" class="image-preview" [src]="rawUrl(current)" [alt]="current" />
-      <div *ngIf="!current && !isImageFile && !isBinaryFile" class="empty-note">Select a file to preview</div>
-    </article>
-  `,
-  styles: []
+  templateUrl: './preview.component.html',
+  styleUrls: ['./preview.component.css']
 })
 export class PreviewComponent implements OnChanges, AfterViewInit {
   @Input() current: string = '';
@@ -57,10 +51,9 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
 
   private drawioDone: boolean = false;
 
-  constructor(private elRef: ElementRef) {}
+  constructor() {}
 
   ngAfterViewInit(): void {
-    // mermaid global initialization
     if (typeof mermaid !== 'undefined') {
       mermaid.initialize({ startOnLoad: false });
     }
@@ -94,11 +87,12 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
     }
 
     el.innerHTML = '';
-    const md = marked.parse(this.content || '');
+    const md = (typeof marked !== 'undefined' && marked.parse)
+      ? marked.parse(this.content || '')
+      : (this.content || '');
     const tmp = document.createElement('div');
     tmp.innerHTML = md;
 
-    // mermaid
     tmp.querySelectorAll('pre code.language-mermaid').forEach((block: HTMLElement) => {
       const div = document.createElement('div');
       div.className = 'mermaid';
@@ -107,7 +101,6 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
       if (parent) parent.replaceChild(div, block);
     });
 
-    // draw.io
     tmp.querySelectorAll('pre code.language-drawio, pre code.language-drawio-svg').forEach((block: HTMLElement) => {
       const div = document.createElement('div');
       div.className = 'mxgraph';
@@ -118,7 +111,6 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
 
     el.appendChild(tmp);
 
-    // mermaid render
     (async () => {
       try {
         if (typeof mermaid !== 'undefined') {
@@ -128,13 +120,11 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
       } catch (e) { console.error('mermaid render failed', e); }
     })();
 
-    // draw.io render
     if (typeof drawio !== 'undefined' && drawio.GraphViewer && !this.drawioDone) {
       this.drawioDone = true;
       try { drawio.GraphViewer.processElements(tmp.querySelectorAll('.mxgraph')); } catch (e) {}
     }
 
-    // hljs (skip for chunked)
     if (!this.chunkedFile && typeof hljs !== 'undefined') {
       tmp.querySelectorAll('pre code').forEach((block: HTMLElement) => {
         if (!block.classList.contains('language-mermaid') &&
@@ -146,5 +136,5 @@ export class PreviewComponent implements OnChanges, AfterViewInit {
     }
   }
 
-  get rawUrl(): (p: string) => string { return rawUrl; }
+  get rawUrlFn(): (p: string) => string { return rawUrl; }
 }

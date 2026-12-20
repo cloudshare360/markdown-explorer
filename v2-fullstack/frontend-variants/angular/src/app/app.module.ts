@@ -1,34 +1,14 @@
-import { BrowserModule } from '@angular/platform-browser';
 import { NgModule } from '@angular/core';
-import { HttpClientModule } from '@angular/common/http';
+import { BrowserModule } from '@angular/platform-browser';
 
 import { AppComponent } from './app.component';
-import { ApiService } from './api.service';
-import { StateService } from './state.service';
-import { AddressBarComponent } from './address-bar.component';
-import { ToolbarComponent } from './toolbar.component';
-import { TreeComponent } from './tree.component';
-import { TreeItemComponent } from './tree.component';
-import { EditorComponent } from './editor.component';
-import { PreviewComponent } from './preview.component';
-import { SplitterComponent } from './splitter.component';
+import { CoreModule } from './core/core.module';
+import { SharedModule } from './shared/shared.module';
 
 @NgModule({
-  declarations: [
-    AppComponent,
-    AddressBarComponent,
-    ToolbarComponent,
-    TreeComponent,
-    TreeItemComponent,
-    EditorComponent,
-    PreviewComponent,
-    SplitterComponent
-  ],
-  imports: [
-    BrowserModule,
-    HttpClientModule
-  ],
-  providers: [ApiService, StateService],
+  declarations: [AppComponent],
+  imports: [BrowserModule, CoreModule, SharedModule],
+  providers: [],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

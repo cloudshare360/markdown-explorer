@@ -1,25 +1,16 @@
-import { Component, Input, Output, EventEmitter, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ElementRef, AfterViewInit, OnChanges, SimpleChanges } from '@angular/core';
 
 @Component({
   selector: 'app-address-bar',
-  template: `
-    <div style="display:flex;gap:5px;align-items:center">
-      <textarea #pathInput id="path-input" rows="1" spellcheck="false"
-        placeholder="Paste path…" title="Navigate to a path"
-        [value]="pathValue"
-        (input)="onInput($event)"
-        (keydown)="onKeyDown($event)"></textarea>
-      <button id="path-go" title="Go" (click)="onGo()">Go</button>
-    </div>
-  `,
-  styles: []
+  templateUrl: './address-bar.component.html',
+  styleUrls: ['./address-bar.component.css']
 })
-export class AddressBarComponent implements AfterViewInit {
+export class AddressBarComponent implements AfterViewInit, OnChanges {
   @Input() current: string = '';
   @Input() rootPath: string = '';
   @Output() go = new EventEmitter<string>();
 
-  pathValue: string = '';
+  pathValue: string = '/';
 
   constructor(private elRef: ElementRef) {}
 
@@ -27,9 +18,19 @@ export class AddressBarComponent implements AfterViewInit {
     this.updatePathValue();
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['current'] || changes['rootPath']) {
+      this.updatePathValue();
+    }
+  }
+
   private updatePathValue(): void {
     const base = (this.rootPath || '').replace(/\/+$/, '');
     this.pathValue = this.current ? base + '/' + this.current : (base || '/');
+  }
+
+  get resolvedPath(): string {
+    return this.pathValue;
   }
 
   onInput(event: Event): void {

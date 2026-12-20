@@ -1,0 +1,5 @@
+<div id="toolbar">
+  <button *ngFor="let c of cmds" [attr.data-cmd]="c.cmd" [title]="c.cmd"
+    (click)="onClick(c.cmd)" class="toolbar-btn">{{ c.label }}</button>
+  <span class="sep"></span>
+</div>

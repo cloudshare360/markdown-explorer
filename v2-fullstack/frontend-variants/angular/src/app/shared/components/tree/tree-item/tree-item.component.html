@@ -1,0 +1,27 @@
+<ng-container *ngIf="item.type === 'dir'; else fileTpl">
+  <details [attr.key]="item.path" [open]="expanded" (toggle)="onToggle($event)">
+    <summary (click)="onSummaryClick($event)">
+      <span class="icon">{{ icon }}</span>
+      <span>{{ item.name }}</span>
+    </summary>
+    <div class="indent" *ngIf="expanded">
+      <app-tree-item *ngFor="let child of children"
+        [item]="child"
+        [loaded]="loaded"
+        [loadedDirs]="loadedDirs"
+        [current]="current"
+        (fileOpen)="fileOpen.emit($event)"
+        (dirOpen)="dirOpen.emit($event)"
+        (navigate)="navigate.emit($event)"
+        (loadedChange)="loadedChange.emit($event)">
+      </app-tree-item>
+    </div>
+  </details>
+</ng-container>
+<ng-template #fileTpl>
+  <div class="file" [class.active]="current === item.path" title="{{ item.path }}"
+    (click)="onFileClick()">
+    <span class="icon">{{ icon }}</span>
+    <span class="name">{{ item.name }}</span>
+  </div>
+</ng-template>

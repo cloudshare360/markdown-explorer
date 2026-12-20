@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background: #e8e8e8;
+  border-left: 1px solid #d4d4d4;
+  border-right: 1px solid #d4d4d4;
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+:host(.dragging),
+.splitter.dragging {
+  background: #0078d7;
+}

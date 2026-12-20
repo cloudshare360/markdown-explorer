@@ -2,15 +2,8 @@ import { Component, Input, Output, EventEmitter, ElementRef, AfterViewInit, Host
 
 @Component({
   selector: 'app-editor',
-  template: `
-    <textarea #editorRef id="editor" rows="1" spellcheck="false"
-      placeholder="Select a file from the left pane\u2026"
-      [value]="value"
-      [readonly]="readOnly"
-      (input)="onInput($event)"
-      (keydown)="onKeyDown($event)"></textarea>
-  `,
-  styles: []
+  templateUrl: './editor.component.html',
+  styleUrls: ['./editor.component.css']
 })
 export class EditorComponent implements AfterViewInit {
   @Input() value: string = '';

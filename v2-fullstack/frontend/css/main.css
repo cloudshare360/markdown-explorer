@@ -39,3 +39,27 @@ html, body { height: 100%; margin: 0; }
   #preview { max-width: 900px; margin: 0 auto; padding: 24px; }
   #preview pre code { font-size: 12px; }
   .image-preview { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+  /* draw.io diagrams: fill preview pane width, readable default height */
+  #preview .mxgraph {
+    width: 100%;
+    max-width: 100%;
+    min-height: 420px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #preview .mxgraph svg,
+  #preview .mxgraph object {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 82vh;
+    display: block;
+    margin: 0 auto;
+  }

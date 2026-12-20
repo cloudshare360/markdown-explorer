@@ -149,30 +149,32 @@ function CrumbNav({ curPath, onNavigate }) {
   return React.createElement('div', { className: 'crumb-nav', id: 'crumb-nav' }, parts);
 }
 
-function TreeItem({ item, loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current }) {
-  const [expanded, setExpanded] = useState(loadedDirs[item.path] || false);
+function TreeItem({ item, loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current, setLoadedDirs }) {
+  const expanded = !!loadedDirs[item.path];
   const icon = item.type === 'dir' ? (expanded ? FOLDER_OPEN : FOLDER_CLOSED) : FILE_ICON;
   const cls = item.type === 'file' ? 'file' + (current === item.path ? ' active' : '') : '';
   const onClickDir = () => {
-    setExpanded(!expanded);
-    if (!expanded && !loaded[item.path]) {
-      setLoaded({ ...loaded, [item.path]: true });
-      fetchTree(item.path).then(children => {
-        openDir(item.path, children);
-      }).catch(() => {});
-    } else if (!expanded) {
-      openDir(item.path);
+    if (!expanded) {
+      setLoadedDirs({ ...loadedDirs, [item.path]: true });
+      if (!loaded[item.path]) {
+        fetchTree(item.path).then(data => {
+          setLoaded(prev => ({ ...prev, [item.path]: data.children }));
+          openDir(item.path, data.children);
+        }).catch(() => {});
+      } else {
+        openDir(item.path);
+      }
     } else {
-      setExpanded(false);
+      setLoadedDirs({ ...loadedDirs, [item.path]: false });
     }
   };
   const onClickFile = () => { openFile(item.path); };
   const children = (loaded[item.path] || []).map(child =>
-    React.createElement(TreeItem, { key: child.path, item: child, loaded: loaded, loadedDirs: loadedDirs, openFile: openFile, openDir: openDir, setLoaded: setLoaded, setCurPath: setCurPath, current: current })
+    React.createElement(TreeItem, { key: child.path, item: child, loaded: loaded, loadedDirs: loadedDirs, openFile: openFile, openDir: openDir, setLoaded: setLoaded, setCurPath: setCurPath, current: current, setLoadedDirs: setLoadedDirs })
   );
   if (item.type === 'dir') {
-    return React.createElement('details', { key: item.path, open: expanded, onToggle: () => setExpanded(!expanded) },
-      React.createElement('summary', { onClick: onClickDir },
+    return React.createElement('details', { key: item.path, open: expanded, onClick: onClickDir },
+      React.createElement('summary', null,
         React.createElement('span', { className: 'icon' }, icon),
         React.createElement('span', null, item.name)
       ),
@@ -185,10 +187,10 @@ function TreeItem({ item, loaded, loadedDirs, openFile, openDir, setLoaded, setC
   );
 }
 
-function Tree({ path, loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current }) {
+function Tree({ path, loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current, setLoadedDirs }) {
   return React.createElement(TreeItem, {
     item: { type: 'dir', name: path || '/', path: path || '' },
-    loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current
+    loaded, loadedDirs, openFile, openDir, setLoaded, setCurPath, current, setLoadedDirs
   });
 }
 
@@ -266,16 +268,16 @@ function Preview({ current, content, chunkedFile, binaryFile, isImageFile, isBin
   return null;
 }
 
-function AddressBar({ current, rootPath, onGo }) {
+function AddressBar({ current, rootPath, curPath, onGo }) {
   const inputRef = useRef();
   const [resizeQueued, setResizeQueued] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const handleKeyDown = (e) => { if (e.key === 'Enter') { e.preventDefault(); onGo(inputRef.current.value.trim()); } };
   const handleInput = (e) => { setInputValue(e.target.value); setResizeQueued(true); };
   const handleGo = () => { onGo(inputRef.current.value.trim()); };
-  useEffect(() => {
-    if (inputRef.current) inputRef.current.value = displayPath(current, rootPath);
-  }, [current, rootPath]);
+    useEffect(() => {
+      if (inputRef.current) inputRef.current.value = displayPath(current || curPath, rootPath);
+    }, [current, curPath, rootPath]);
   useEffect(() => {
     if (!resizeQueued) return;
     const el = inputRef.current;
@@ -286,7 +288,7 @@ function AddressBar({ current, rootPath, onGo }) {
   }, [resizeQueued]);
   return React.createElement('div', { style: { display: 'flex', gap: 5, alignItems: 'center' } },
     React.createElement('textarea', {
-      id: 'path-input', ref: inputRef, defaultValue: displayPath(current, rootPath), rows: 1, spellCheck: false,
+      id: 'path-input', ref: inputRef, defaultValue: displayPath(current || curPath, rootPath), rows: 1, spellCheck: false,
       placeholder: 'Paste path\u2026', title: 'Navigate to a path',
       onKeyDown: handleKeyDown, onInput: handleInput
     }),
@@ -328,6 +330,9 @@ function App() {
   const treeWidthRef = useRef(280);
   const rightWidthRef = useRef(1014);
 
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
   useEffect(() => {
     loadState().then(saved => {
       if (saved.file) {
@@ -343,23 +348,68 @@ function App() {
       fetchTree('').then(data => {
         setLoaded({ ...loaded, '': data.children });
         setLoadedDirs({ ...loadedDirs, '': true });
+        // auto-open the first markdown file when no file was restored
+        if (!saved.file) {
+          const kids = data.children || [];
+          let pick = null;
+          for (const k of kids) {
+            if (k.type === 'file') {
+              if (isImage(k.path) || isBinaryExt(k.path)) continue;
+              if (isMarkdown(k.path)) { pick = k.path; break; }
+              if (!pick) pick = k.path;
+            }
+          }
+          if (pick) openFile(pick);
+        }
       }).catch(() => {});
       if (saved.treeWidth) treeWidthRef.current = saved.treeWidth;
       if (saved.rightWidth) rightWidthRef.current = saved.rightWidth;
     }).catch(() => {});
-    const beforeUnload = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    const beforeUnload = (e) => { if (dirtyRef.current) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', beforeUnload);
     const onKey = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveFile(); } };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('beforeunload', beforeUnload); window.removeEventListener('keydown', onKey); };
-  }, [dirty]);
+  }, []);
 
   const openFile = async (path) => {
     if (dirty && !confirm('Discard unsaved changes?')) return;
     setBinaryFile(null);
     setChunkedFile(null);
+    // root navigation
+    if (!path || path === '/') {
+      setCurPath('');
+      setCurrent(null);
+      fetchTree('').then(data => {
+        setLoaded({ ...loaded, '': data.children });
+        setLoadedDirs({ ...loadedDirs, '': true });
+        const kids = data.children || [];
+        let pick = null;
+        for (const k of kids) {
+          if (k.type === 'file') {
+            if (isImage(k.path) || isBinaryExt(k.path)) continue;
+            if (isMarkdown(k.path)) { pick = k.path; break; }
+            if (!pick) pick = k.path;
+          }
+        }
+        if (pick) openFile(pick);
+      }).catch(() => {});
+      saveUiState();
+      return;
+    }
+    // client-side prechecks (image renders in preview; binary shows read-only message)
+    if (isImage(path)) { openImage(path); return; }
+    if (isBinaryExt(path)) { showBinaryMessage(path); return; }
     try {
       const data = await fetchFile(path);
+      if (data.error) {
+        setStatus('Not found: ' + path);
+        setCurrent(path);
+        setCurPath(normalizeRel(path).split('/').slice(0, -1).join('/'));
+        setContent(''); setEditorValue(''); setDirty(false);
+        saveUiState();
+        return;
+      }
       setCurrent(data.path || path);
       setCurPath(data.path ? normalizeRel(data.path).split('/').slice(0, -1).join('/') : '');
       if (data.error && data.binary) { setBinaryFile(data.path || path); setContent(''); setEditorValue(''); setDirty(false); return; }
@@ -379,9 +429,31 @@ function App() {
     saveUiState();
   };
 
+  const openImage = (path) => {
+    setCurrent(path);
+    setCurPath(normalizeRel(path).split('/').slice(0, -1).join('/'));
+    setContent('');
+    setEditorValue('');
+    setDirty(false);
+    setStatus('Image: ' + path);
+    saveUiState();
+  };
+
+  const showBinaryMessage = (path) => {
+    setBinaryFile(path);
+    const msg = 'Binary file: ' + path + '\n';
+    setContent(msg);
+    setEditorValue(msg);
+    setDirty(false);
+    setStatus('Binary file: ' + path);
+    saveUiState();
+  };
+
   const openDir = (path, children) => {
     setCurPath(path);
-    if (children) setTreeChildren(children);
+    setCurrent(null);
+    setLoadedDirs(prev => (path ? { ...prev, [path]: true } : prev));
+    if (children) setLoaded(prev => ({ ...prev, [path]: children }));
     saveUiState();
   };
 
@@ -421,13 +493,13 @@ function App() {
   };
 
   const isImageFile = current && isImage(current);
-  const isBinaryFile = Boolean(binaryFile || (current && isBinaryExt(current)));
+  const isBinaryFile = Boolean(binaryFile || (current && isBinaryExt(current) && !isImage(current)));
 
   return React.createElement('div', null,
     React.createElement('header', null,
       React.createElement('span', { className: 'title' }, '\uD83D\uDCCD Markdown Explorer (React)'),
       React.createElement('button', { id: 'btn-up', title: 'Go up one level', onClick: () => { const idx = curPath.lastIndexOf('/'); if (idx <= 0) openDir(''); else openDir(curPath.slice(0, idx)); } }, '\u2190'),
-      React.createElement(AddressBar, { current: current || '', rootPath: rootPath, onGo: (p) => openFile(p) }),
+      React.createElement(AddressBar, { current: current || '', rootPath: rootPath, curPath: curPath, onGo: (p) => openFile(p) }),
       React.createElement('div', { id: 'crumb-nav' }),
       React.createElement('span', { className: 'status', id: 'status' }, status),
       React.createElement('button', { id: 'save', title: 'Save (Ctrl/Cmd+S)', onClick: saveFile }, '\uD83D\uDCBE Save')
@@ -435,7 +507,7 @@ function App() {
     React.createElement('main', null,
       React.createElement('nav', { id: 'tree' },
         React.createElement('div', { className: 'root-label' }, React.createElement('span', { className: 'icon' }, FOLDER_CLOSED), rootPath || '/'),
-        React.createElement(Tree, { path: curPath, loaded: loaded, loadedDirs: loadedDirs, openFile: openFile, openDir: openDir, setLoaded: setLoaded, setCurPath: setCurPath, current: current || '' })
+        React.createElement(Tree, { path: curPath, loaded: loaded, loadedDirs: loadedDirs, openFile: openFile, openDir: openDir, setLoaded: setLoaded, setCurPath: setCurPath, current: current || '', setLoadedDirs: setLoadedDirs })
       ),
       React.createElement(Splitter, { id: 'split-left', onDrag: (w) => { treeWidthRef.current = w; document.getElementById('tree').style.width = w + 'px'; saveUiState(); } }),
       React.createElement('section', { id: 'mid' },

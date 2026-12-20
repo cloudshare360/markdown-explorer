@@ -27,5 +27,8 @@
     "jest": "^30.5.2",
     "mermaid": "^13.0.0",
     "nodemon": "^3.1.14"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }

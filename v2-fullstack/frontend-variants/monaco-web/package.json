@@ -1,0 +1,21 @@
+{
+  "name": "markdown-explorer-frontend-monaco-web",
+  "version": "2.0.0",
+  "description": "markdown-explorer Monaco Web frontend variant (vscode.dev-style: TypeScript + Monaco Editor + browser-only, no framework)",
+  "private": true,
+  "scripts": {
+    "build": "tsc && cp -r node_modules/monaco-editor/min dist/monaco && cp index.html dist/index.html && cp -r css dist/css",
+    "dev": "tsc --watch",
+    "start": "npx serve dist -l 8080"
+  },
+  "dependencies": {
+    "marked": "^12.0.2",
+    "monaco-editor": "^0.47.0",
+    "mermaid": "^11.4.0",
+    "highlight.js": "^11.9.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "serve": "^14.2.0"
+  }
+}

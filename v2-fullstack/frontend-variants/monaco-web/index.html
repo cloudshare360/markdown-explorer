@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Markdown Explorer — Monaco Web</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="/monaco/vs/editor/editor.main.css">
+</head>
+<body>
+  <header>
+    <span class="title">&#128221; Markdown Explorer (Monaco Web)</span>
+    <button class="crumb-btn-up" id="btn-up" title="Go up one level">&#8592;</button>
+    <textarea id="path-input" rows="1" spellcheck="false" placeholder="Paste path…" title="Navigate to a path"></textarea>
+    <button id="path-go" title="Go">Go</button>
+    <div id="crumb-nav"></div>
+    <span class="status" id="status"></span>
+    <button id="save" title="Save (Ctrl/Cmd+S)">&#128190; Save</button>
+  </header>
+  <main>
+    <nav id="tree"></nav>
+    <div class="splitter" id="split-left" title="Drag to resize (double-click to reset)"></div>
+    <section id="mid">
+      <div id="toolbar"></div>
+      <div id="editor-container"></div>
+    </section>
+    <div class="splitter" id="split-right" title="Drag to resize (double-click to reset)"></div>
+    <section id="right">
+      <article id="preview" class="markdown-body"></article>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/jgraph/drawio@v33.0.3/src/main/webapp/js/viewer.min.js"></script>
+  <script>
+    window.MonacoEnvironment = { baseUrl: '/monaco/' };
+  </script>
+  <script src="/monaco/vs/loader.js"></script>
+  <script>
+    require.config({ baseUrl: '/monaco/' });
+    require(['vs/editor/editor.main'], function () {
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = 'browser/main.js';
+      document.head.appendChild(s);
+    });
+  </script>
+  <script type="module" src="browser/main.js"></script>
+</body>
+</html>

@@ -207,7 +207,6 @@ function Editor({ value, readOnly, dirty, onChange, onSave, editorRef }) {
 }
 
 function Preview({ current, content, chunkedFile, binaryFile, isImageFile, isBinaryFile }) {
-  const [mermaidRun, setMermaidRun] = useState(false);
   const [drawioDone, setDrawioDone] = useState(false);
 
   useEffect(() => {
@@ -239,10 +238,14 @@ function Preview({ current, content, chunkedFile, binaryFile, isImageFile, isBin
       block.parentNode.replaceChild(div, block);
     });
     el.appendChild(tmp);
-    if (!mermaidRun) {
-      setMermaidRun(true);
-      try { mermaid.initialize({ startOnLoad: false }); mermaid.run({ nodes: tmp.querySelectorAll('.mermaid') }); } catch (e) {}
-    }
+    // mermaid render
+    (async () => {
+      try {
+        mermaid.initialize({ startOnLoad: false });
+        await mermaid.run();
+      } catch (e) { console.error('mermaid render failed', e); }
+    })();
+    // draw.io render
     if (typeof drawio !== 'undefined' && drawio.GraphViewer && !drawioDone) {
       setDrawioDone(true);
       try { drawio.GraphViewer.processElements(tmp.querySelectorAll('.mxgraph')); } catch (e) {}
@@ -255,7 +258,7 @@ function Preview({ current, content, chunkedFile, binaryFile, isImageFile, isBin
         }
       });
     }
-  }, [current, content, chunkedFile, isImageFile, isBinaryFile, mermaidRun, drawioDone]);
+  }, [current, content, chunkedFile, isImageFile, isBinaryFile, drawioDone]);
 
   if (isBinaryFile) return React.createElement('div', { className: 'binary-note' }, 'Binary file \u2014 read-only (not editable)');
   if (isImageFile) return React.createElement('img', { className: 'image-preview', src: rawUrl(current), alt: current });
@@ -266,8 +269,13 @@ function Preview({ current, content, chunkedFile, binaryFile, isImageFile, isBin
 function AddressBar({ current, rootPath, onGo }) {
   const inputRef = useRef();
   const [resizeQueued, setResizeQueued] = useState(false);
+  const [inputValue, setInputValue] = useState('');
   const handleKeyDown = (e) => { if (e.key === 'Enter') { e.preventDefault(); onGo(inputRef.current.value.trim()); } };
-  const handleInput = () => { setResizeQueued(true); };
+  const handleInput = (e) => { setInputValue(e.target.value); setResizeQueued(true); };
+  const handleGo = () => { onGo(inputRef.current.value.trim()); };
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.value = displayPath(current, rootPath);
+  }, [current, rootPath]);
   useEffect(() => {
     if (!resizeQueued) return;
     const el = inputRef.current;
@@ -276,11 +284,14 @@ function AddressBar({ current, rootPath, onGo }) {
     el.style.height = (el.scrollHeight + 2) + 'px';
     setResizeQueued(false);
   }, [resizeQueued]);
-  return React.createElement('textarea', {
-    id: 'path-input', ref: inputRef, rows: 1, spellCheck: false,
-    placeholder: 'Paste path\u2026', title: 'Navigate to a path',
-    value: displayPath(current, rootPath), onKeyDown: handleKeyDown, onInput: handleInput
-  });
+  return React.createElement('div', { style: { display: 'flex', gap: 5, alignItems: 'center' } },
+    React.createElement('textarea', {
+      id: 'path-input', ref: inputRef, defaultValue: displayPath(current, rootPath), rows: 1, spellCheck: false,
+      placeholder: 'Paste path\u2026', title: 'Navigate to a path',
+      onKeyDown: handleKeyDown, onInput: handleInput
+    }),
+    React.createElement('button', { id: 'path-go', title: 'Go', onClick: handleGo }, 'Go')
+  );
 }
 
 function Splitter({ id, onDrag }) {

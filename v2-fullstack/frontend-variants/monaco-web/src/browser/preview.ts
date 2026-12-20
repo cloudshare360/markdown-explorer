@@ -30,7 +30,7 @@ export function handleMermaid(): void {
     div.textContent = b.textContent;
     parent.replaceChild(div, pre);
   }
-  try { mermaid.run(); } catch (e) {}
+  try { mermaid.initialize({ startOnLoad: false }); mermaid.run().catch(() => {}); } catch (e) {}
 }
 
 export function renderDrawio(path: string): void {

@@ -72,5 +72,5 @@ export function handleMermaid() {
     div.textContent = b.textContent;
     pre.parentNode.replaceChild(div, pre);
   });
-  try { mermaid.run(); } catch (e) {}
+  try { mermaid.initialize({ startOnLoad: false }); mermaid.run().catch(() => {}); } catch (e) {}
 }

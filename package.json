@@ -1,21 +1,29 @@
 {
   "name": "markdown-explorer",
-  "version": "1.0.0",
-  "description": "Browser markdown explorer/editor: file tree left, toolbar editor middle, live preview right",
+  "version": "2.0.0",
+  "description": "Fullstack markdown explorer/editor: Node backend (JSON/raw API) + browser single-page frontend (tree, editor, live preview)",
   "bin": {
-    "markdown-explorer": "bin/markdown-explorer.js"
+    "markdown-explorer": "backend/bin/markdown-explorer.js"
   },
   "files": [
-    "bin",
-    "public"
+    "backend",
+    "frontend"
   ],
   "scripts": {
-    "start": "node bin/markdown-explorer.js",
-    "dev": "nodemon bin/markdown-explorer.js",
-    "test": "node --test test/*.js"
+    "start": "node backend/bin/markdown-explorer.js",
+    "dev": "nodemon backend/bin/markdown-explorer.js",
+    "test": "npm run test:unit && npm run test:api && npm run test:e2e",
+    "test:unit": "npm run test:unit:backend && npm run test:unit:frontend",
+    "test:unit:backend": "jest --config jest.config.backend.js",
+    "test:unit:frontend": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.frontend.js",
+    "test:api": "cucumber-js",
+    "test:e2e": "playwright test"
   },
   "license": "MIT",
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@playwright/test": "^1.66.1",
+    "jest": "^30.5.2",
     "nodemon": "^3.1.14"
   }
 }
